@@ -33,6 +33,9 @@ import {
   UniversityAdmissionApplication,
   ELibraryBook,
   ELibraryLoan,
+  SdgPillarProgram,
+  SdgInitiativeItem,
+  SdgInitiativeLog,
 } from './types/pesantren';
 import {
   INITIAL_SANTRI_LIST,
@@ -61,6 +64,8 @@ import {
   INITIAL_UNIVERSITY_APPLICATIONS,
   INITIAL_ELIBRARY_BOOKS,
   INITIAL_ELIBRARY_LOANS,
+  INITIAL_SDG_PILLARS,
+  INITIAL_SDG_LOGS,
 } from './data/mockData';
 import { loadFromLocal, saveToLocal } from './services/storageService';
 import { analyzeSantriKaffah } from './services/geminiService';
@@ -88,6 +93,7 @@ import { KlinikBisnisSyariahModule } from './components/KlinikBisnisSyariahModul
 import { ManajemenHajiUmrohModule } from './components/ManajemenHajiUmrohModule';
 import { UniversitasIslamicityModule } from './components/UniversitasIslamicityModule';
 import { PerpustakaanDigitalModule } from './components/PerpustakaanDigitalModule';
+import { SdgsPesantrenModule } from './components/SdgsPesantrenModule';
 import { AIAnalisisKaffahModule } from './components/AIAnalisisKaffahModule';
 import { AdminConsoleModule } from './components/AdminConsoleModule';
 import { KaffahReportModal } from './components/KaffahReportModal';
@@ -280,6 +286,33 @@ function sanitizeELibraryLoans(raw: unknown): ELibraryLoan[] {
   );
 }
 
+function sanitizeSdgPillars(raw: unknown): SdgPillarProgram[] {
+  if (!Array.isArray(raw) || raw.length === 0) return INITIAL_SDG_PILLARS;
+  const valid = raw.every(
+    (item) =>
+      item &&
+      typeof item === 'object' &&
+      typeof (item as SdgPillarProgram).id === 'string' &&
+      typeof (item as SdgPillarProgram).judulLengkap === 'string' &&
+      Array.isArray((item as SdgPillarProgram).inisiatif)
+  );
+  return valid ? (raw as SdgPillarProgram[]) : INITIAL_SDG_PILLARS;
+}
+
+function sanitizeSdgLogs(raw: unknown): SdgInitiativeLog[] {
+  if (!Array.isArray(raw)) return INITIAL_SDG_LOGS;
+  return raw.filter(
+    (item): item is SdgInitiativeLog =>
+      Boolean(
+        item &&
+          typeof item === 'object' &&
+          typeof (item as SdgInitiativeLog).id === 'string' &&
+          typeof (item as SdgInitiativeLog).judulAktivitas === 'string' &&
+          typeof (item as SdgInitiativeLog).dampakTerukur === 'string'
+      )
+  );
+}
+
 function loadArrayFromLocal<T>(
   key: string,
   fallback: T[],
@@ -418,6 +451,12 @@ export default function App() {
       loadFromLocal<unknown>('elibraryLoans', INITIAL_ELIBRARY_LOANS)
     )
   );
+  const [sdgPillars, setSdgPillars] = useState<SdgPillarProgram[]>(() =>
+    sanitizeSdgPillars(loadFromLocal<unknown>('sdgPillars', INITIAL_SDG_PILLARS))
+  );
+  const [sdgLogs, setSdgLogs] = useState<SdgInitiativeLog[]>(() =>
+    sanitizeSdgLogs(loadFromLocal<unknown>('sdgLogs', INITIAL_SDG_LOGS))
+  );
 
   const [unreadBroadcastCount, setUnreadBroadcastCount] = useState<number>(2);
   const [readGoalAlertIds, setReadGoalAlertIds] = useState<string[]>(() => getReadAlertIds());
@@ -486,6 +525,8 @@ export default function App() {
     saveToLocal('hajiUmrohPracticums', hajiUmrohPracticums);
     saveToLocal('universityApplications', universityApplications);
     saveToLocal('elibraryLoans', elibraryLoans);
+    saveToLocal('sdgPillars', sdgPillars);
+    saveToLocal('sdgLogs', sdgLogs);
   }, [
     santriList,
     activeSantriId,
@@ -511,6 +552,8 @@ export default function App() {
     hajiUmrohPracticums,
     universityApplications,
     elibraryLoans,
+    sdgPillars,
+    sdgLogs,
   ]);
 
   // Dark Mode root class syncing
@@ -971,6 +1014,44 @@ export default function App() {
     );
   };
 
+  const handleUpdateSdgInitiativeProgress = (
+    pillarId: string,
+    initiativeId: string,
+    nextPercent: number,
+    nextStatus: SdgInitiativeItem['status']
+  ) => {
+    setSdgPillars((prev) =>
+      prev.map((pillar) =>
+        pillar.id !== pillarId
+          ? pillar
+          : {
+              ...pillar,
+              inisiatif: pillar.inisiatif.map((ini) =>
+                ini.id === initiativeId
+                  ? { ...ini, capaianPersen: nextPercent, status: nextStatus }
+                  : ini
+              ),
+            }
+      )
+    );
+  };
+
+  const handleAddSdgLog = (log: Omit<SdgInitiativeLog, 'id'>) => {
+    const created: SdgInitiativeLog = {
+      ...log,
+      id: `sdg-log-${Date.now()}`,
+    };
+    setSdgLogs((prev) => [created, ...prev]);
+  };
+
+  const handleVerifySdgLog = (logId: string) => {
+    setSdgLogs((prev) =>
+      prev.map((l) =>
+        l.id === logId ? { ...l, statusVerifikasi: 'Terverifikasi' } : l
+      )
+    );
+  };
+
   const handleRunAiAnalysis = async () => {
     setIsAiAnalyzing(true);
     try {
@@ -1017,6 +1098,8 @@ export default function App() {
     if (restored.hajiUmrohPracticums) setHajiUmrohPracticums(sanitizeHajiUmrohPracticums(restored.hajiUmrohPracticums));
     if (restored.universityApplications) setUniversityApplications(sanitizeUniversityApplications(restored.universityApplications));
     if (restored.elibraryLoans) setElibraryLoans(sanitizeELibraryLoans(restored.elibraryLoans));
+    if (restored.sdgPillars) setSdgPillars(sanitizeSdgPillars(restored.sdgPillars));
+    if (restored.sdgLogs) setSdgLogs(sanitizeSdgLogs(restored.sdgLogs));
   };
 
   const fullDatabaseState = {
@@ -1044,6 +1127,8 @@ export default function App() {
     hajiUmrohPracticums,
     universityApplications,
     elibraryLoans,
+    sdgPillars,
+    sdgLogs,
     exportedAt: new Date().toISOString(),
   };
 
@@ -1133,6 +1218,10 @@ export default function App() {
             <AkademikModule
               santri={activeSantri}
               nilaiList={santriNilai}
+              tahfidzList={santriTahfidz}
+              allSantriList={santriList}
+              allNilaiList={nilaiList}
+              allTahfidzList={tahfidzList}
               presensiList={santriPresensi}
               onAddNilai={handleAddNilai}
               currentRole={currentRole}
@@ -1296,6 +1385,18 @@ export default function App() {
               onBorrowBook={handleBorrowELibraryBook}
               onUpdateLoanStatus={handleUpdateELibraryLoanStatus}
               onExtendLoan={handleExtendELibraryLoan}
+              currentRole={currentRole}
+              lang={lang}
+            />
+          )}
+
+          {activeTab === 'sdgs' && (
+            <SdgsPesantrenModule
+              pillars={sdgPillars}
+              logs={sdgLogs}
+              onUpdateInitiativeProgress={handleUpdateSdgInitiativeProgress}
+              onAddLog={handleAddSdgLog}
+              onVerifyLog={handleVerifySdgLog}
               currentRole={currentRole}
               lang={lang}
             />

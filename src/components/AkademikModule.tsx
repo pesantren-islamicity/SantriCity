@@ -10,6 +10,7 @@ import {
   TimeOfDaySlot,
   AcademicGoal,
   PresensiHarian,
+  TahfidzEntry,
 } from '../types/pesantren';
 import { getTranslation } from '../data/translations';
 import {
@@ -45,16 +46,22 @@ import {
   Layers,
 } from 'lucide-react';
 import { exportToCsv, loadFromLocal, saveToLocal } from '../services/storageService';
+import { computeAcademicTahfidzSummary } from '../services/academicCsvExportService';
 import { generateLearningRoadmap, generateStudyPatternSummary } from '../services/geminiService';
-import { INITIAL_ACADEMIC_GOALS, INITIAL_PRESENSI_LIST } from '../data/mockData';
+import { INITIAL_ACADEMIC_GOALS, INITIAL_PRESENSI_LIST, INITIAL_TAHFIDZ_ENTRIES } from '../data/mockData';
 import { TutorBotPanel } from './TutorBotPanel';
 import { NextLessonPanel } from './NextLessonPanel';
 import { SmartSchedulerPanel } from './SmartSchedulerPanel';
 import { StudyIntensityHeatmapPanel } from './StudyIntensityHeatmapPanel';
+import { AcademicTahfidzCsvExportModal } from './AcademicTahfidzCsvExportModal';
 
 interface AkademikModuleProps {
   santri: SantriProfile;
   nilaiList: NilaiMataPelajaran[];
+  tahfidzList?: TahfidzEntry[];
+  allSantriList?: SantriProfile[];
+  allNilaiList?: NilaiMataPelajaran[];
+  allTahfidzList?: TahfidzEntry[];
   presensiList?: PresensiHarian[];
   onAddNilai: (nilai: Omit<NilaiMataPelajaran, 'id'>) => void;
   currentRole: UserRole;
@@ -65,6 +72,10 @@ interface AkademikModuleProps {
 export const AkademikModule: React.FC<AkademikModuleProps> = ({
   santri,
   nilaiList,
+  tahfidzList,
+  allSantriList,
+  allNilaiList,
+  allTahfidzList,
   presensiList,
   onAddNilai,
   currentRole,
@@ -79,6 +90,15 @@ export const AkademikModule: React.FC<AkademikModuleProps> = ({
       : loadFromLocal<PresensiHarian[]>('presensiList', INITIAL_PRESENSI_LIST).filter(
           (p) => p.santriId === santri.id
         );
+  const resolvedTahfidz =
+    tahfidzList ??
+    loadFromLocal<TahfidzEntry[]>('tahfidzList', INITIAL_TAHFIDZ_ENTRIES).filter(
+      (item) => item.santriId === santri.id
+    );
+  const resolvedAllSantri = allSantriList && allSantriList.length > 0 ? allSantriList : [santri];
+  const resolvedAllNilai = allNilaiList ?? nilaiList;
+  const resolvedAllTahfidz = allTahfidzList ?? resolvedTahfidz;
+  const tahfidzRecapSummary = computeAcademicTahfidzSummary(santri, nilaiList, resolvedTahfidz);
   const [activeSubTab, setActiveSubTab] = useState<
     'transkrip' | 'study-intensity' | 'smart-scheduler' | 'next-lessons' | 'roadmap' | 'pattern' | 'tutorbot'
   >('transkrip');
@@ -86,6 +106,7 @@ export const AkademikModule: React.FC<AkademikModuleProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isAddTopicModalOpen, setIsAddTopicModalOpen] = useState<boolean>(false);
+  const [isCsvRecapModalOpen, setIsCsvRecapModalOpen] = useState<boolean>(false);
 
   // Pre-fill states for Tutor Bot navigation
   const [tutorBotInitialSubject, setTutorBotInitialSubject] = useState<string>('');
@@ -428,8 +449,18 @@ export const AkademikModule: React.FC<AkademikModuleProps> = ({
 
         <div className="flex items-center gap-2 flex-wrap">
           <button
+            type="button"
+            onClick={() => setIsCsvRecapModalOpen(true)}
+            className="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-500/30 transition-colors flex items-center gap-1.5 cursor-pointer"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Ekspor Rekap Nilai &amp; Tahfidz CSV</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleExportCsv}
-            className="px-3 py-2 rounded-xl text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-neutral-200 border border-neutral-800 transition-colors flex items-center gap-1.5"
+            className="px-3 py-2 rounded-xl text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-neutral-200 border border-neutral-800 transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
             <span>
@@ -608,7 +639,7 @@ export const AkademikModule: React.FC<AkademikModuleProps> = ({
       {activeSubTab === 'transkrip' && (
         <div className="space-y-6">
           {/* KPI Overview */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="p-4 rounded-xl bg-neutral-900 border border-neutral-800 space-y-2">
               <div className="flex items-center justify-between text-xs text-neutral-400">
                 <span>Rata-Rata Kumulatif (IPK)</span>
@@ -618,7 +649,7 @@ export const AkademikModule: React.FC<AkademikModuleProps> = ({
                 <span className="text-3xl font-bold font-mono-numbers text-white">
                   {avgAkhir}
                 </span>
-                <span className="text-xs text-emerald-400 font-semibold">Predikat Mumtaz (A)</span>
+                <span className="text-xs text-emerald-400 font-semibold">Predikat {tahfidzRecapSummary.predikatUmum}</span>
               </div>
               <p className="text-[11px] text-neutral-400">Peringkat 2 dari 34 Santri di Kelas</p>
             </div>
@@ -644,11 +675,36 @@ export const AkademikModule: React.FC<AkademikModuleProps> = ({
               </div>
               <div className="flex items-baseline gap-2">
                 <span className="text-3xl font-bold font-mono-numbers text-amber-400">
-                  100%
+                  {tahfidzRecapSummary.kkmPercentage}%
                 </span>
                 <span className="text-xs text-neutral-400">Tuntas KKM</span>
               </div>
               <p className="text-[11px] text-neutral-400">Batas KKM Standar Pondok: 75.0</p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-neutral-900 border border-neutral-800 space-y-2">
+              <div className="flex items-center justify-between text-xs text-neutral-400">
+                <span>Capaian Tahfidz Al-Qur&apos;an</span>
+                <BookMarked className="w-4 h-4 text-teal-400" />
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-bold font-mono-numbers text-teal-400">
+                  {tahfidzRecapSummary.capaianJuz}
+                </span>
+                <span className="text-xs text-neutral-400 font-mono-numbers">
+                  / {tahfidzRecapSummary.targetJuz} Juz ({tahfidzRecapSummary.tahfidzPercent}%)
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-400">
+                <span>{tahfidzRecapSummary.totalSetoran}x setoran · Tajwid {tahfidzRecapSummary.avgTajwid ?? '-'}</span>
+                <button
+                  type="button"
+                  onClick={() => setIsCsvRecapModalOpen(true)}
+                  className="text-emerald-400 hover:text-emerald-300 font-semibold cursor-pointer"
+                >
+                  Ekspor CSV
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1911,6 +1967,18 @@ export const AkademikModule: React.FC<AkademikModuleProps> = ({
           </div>
         </div>
       )}
+      {/* Modal Ekspor Rekapitulasi Nilai & Capaian Tahfidz CSV */}
+      <AcademicTahfidzCsvExportModal
+        isOpen={isCsvRecapModalOpen}
+        onClose={() => setIsCsvRecapModalOpen(false)}
+        santri={santri}
+        nilaiList={nilaiList}
+        tahfidzList={resolvedTahfidz}
+        allSantriList={resolvedAllSantri}
+        allNilaiList={resolvedAllNilai}
+        allTahfidzList={resolvedAllTahfidz}
+        currentRole={currentRole}
+      />
     </div>
   );
 };

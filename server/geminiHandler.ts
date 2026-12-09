@@ -689,6 +689,47 @@ Balas HANYA dalam JSON valid tanpa markdown dengan struktur:
       return generateJsonFromPrompt(prompt);
     }
 
+    case 'sdgs-pesantren': {
+      const {
+        pesantrenNama,
+        fokusPilar,
+        prioritasLapangan,
+        targetKemitraan,
+        ringkasanCapaianSaatIni,
+      } = payload;
+      const prompt = `Anda adalah Pakar Tata Kelola Ekopesantren & Tujuan Pembangunan Berkelanjutan (SDGs) untuk ${pesantrenNama || 'Pesantren SantriCity313 Kaffah'}.
+Evaluasi strategi implementasi SDGs berbasis nilai Islam Kaffah berikut:
+- Pilar Fokus: ${fokusPilar}
+- Prioritas / Tantangan Lapangan: ${prioritasLapangan}
+- Target Kemitraan (SDG 17): ${targetKemitraan}
+- Ringkasan Capaian 5 Pilar Saat Ini:
+${ringkasanCapaianSaatIni}
+
+Kerangka resmi 5 Pilar Kaffah-SDGs Pesantren SantriCity313:
+1. Intelektual & Teknologi (Thalabul 'Ilmi & Ijtihad -> SDG 4 & 9)
+2. Ekonomi Umat (Muamalah & Kemandirian -> SDG 1 & 8)
+3. Ekologi & Pangan (Khalifah fil Ardh -> SDG 2, 6, 7, 12 & 13)
+4. Kesehatan & Sosial (Hifdzun Nafs -> SDG 3 & 5)
+5. Tata Kelola & Kemitraan (Amanah & Ta'awun -> SDG 16 & 17)
+
+Balas HANYA dalam JSON valid tanpa markdown dengan struktur:
+{
+  "ringkasanStrategis": "2 kalimat sintesis peranan SDGs dalam mengakselerasi kemandirian dan dampak sosial Pesantren SantriCity313 Kaffah",
+  "keselarasanKaffah": "2 kalimat keterkaitan maqashid syariah/nilai Islam kaffah dengan indikator SDGs terukur",
+  "rencanaAksi90Hari": [
+    {
+      "program": "Nama program aksi nyata",
+      "sdgGoal": "contoh: SDG 6 & 12",
+      "langkahKonkret": "1 kalimat langkah operasional di asrama/unit usaha/kurikulum",
+      "indikatorDampak": "contoh: Penghematan air bersih 25% & reduksi sampah 500 kg/bulan"
+    }
+  ],
+  "rekomendasiKemitraan": ["rekomendasi mitra pemerintah/CSR/akademisi 1", "rekomendasi 2", "rekomendasi 3"],
+  "nasihatEkopesantren": "1 kalimat pengingat nilai rahmatan lil 'alamin & khalifah fil ardh"
+}`;
+      return generateJsonFromPrompt(prompt);
+    }
+
     default:
       throw new ServerGeminiError(`Task AI tidak dikenal: ${task}`, 404, 'UNKNOWN_TASK');
   }

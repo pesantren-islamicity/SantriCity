@@ -25,6 +25,9 @@ import {
   UniversityAdmissionApplication,
   ELibraryBook,
   ELibraryLoan,
+  SdgPillarProgram,
+  SdgInitiativeLog,
+  SdgYearlyTrendPoint,
 } from '../types/pesantren';
 
 export const INITIAL_SANTRI_LIST: SantriProfile[] = [
@@ -2883,6 +2886,356 @@ export const INITIAL_ELIBRARY_LOANS: ELibraryLoan[] = [
     catatanPetugas: 'Dikembalikan tepat waktu melalui pemindaian QR meja pustakawan.',
   },
 ];
+
+export const INITIAL_SDG_PILLARS: SdgPillarProgram[] = [
+  {
+    id: 'sdg-pilar-1',
+    kodePilar: 'intelektual-teknologi',
+    nomorUrut: 1,
+    namaPilarTabel: 'Intelektual & Teknologi',
+    judulLengkap: 'Transformasi Pendidikan & Literasi Digital',
+    prinsipKaffah: "Thalabul 'Ilmi & Ijtihad",
+    ringkasanPeran:
+      'Konsep kaffah menuntut keseimbangan antara penguasaan ilmu agama (tafaqquh fiddin) dan penguasaan sains serta teknologi modern.',
+    sdgTerkait: [4, 9],
+    labelSdgUtama: 'SDG 4 (Pendidikan) · SDG 9 (Inovasi & Infrastruktur)',
+    implementasiKonkret: [
+      'Kurikulum agama terpadu dengan IT, pemrograman (coding), rekayasa perangkat lunak, dan literasi data.',
+      'Digitalisasi manajemen pesantren melalui ekosistem Smart Pesantren SantriCity313 & E-Library QR.',
+    ],
+    poinStrategis: [
+      {
+        judul: 'Kurikulum Terintegrasi',
+        uraian:
+          'Memadukan kajian kitab kuning dan tahfidz dengan keterampilan abad ke-21 seperti pemrograman (coding), rekayasa perangkat lunak, dan literasi data.',
+      },
+      {
+        judul: 'Infrastruktur Pendidikan',
+        uraian:
+          'Mengembangkan ekosistem pembelajaran berbasis teknologi informasi (smart pesantren) untuk memastikan akses pendidikan berkualitas yang inklusif dan efisien.',
+      },
+    ],
+    inisiatif: [
+      {
+        id: 'sdg-ini-1a',
+        namaProgram: 'Kelas Terpadu Kitab Kuning, Tahfidz & Software Engineering',
+        sdgTag: 'SDG 4 · Pendidikan Berkualitas',
+        targetKinerja: '100% santri kelas XI–XII tuntas proyek aplikasi Islami & setoran mutqin',
+        capaianPersen: 88,
+        metrikLapangan: '312 santri aktif · 24 proyek EdTech Islami',
+        penanggungJawab: 'Divisi Kurikulum & Lab AI StartUp Center',
+        status: 'Berjalan Optimal',
+      },
+      {
+        id: 'sdg-ini-1b',
+        namaProgram: 'Infrastruktur Smart Pesantren, Wi-Fi 6E & E-Library QR',
+        sdgTag: 'SDG 9 · Inovasi & Infrastruktur',
+        targetKinerja: 'Digitalisasi penuh mutabaah, akademik, perizinan QR & perpustakaan digital',
+        capaianPersen: 92,
+        metrikLapangan: '18 modul terpadu · akses 2.5 Gbps zona riset',
+        penanggungJawab: 'Tim Infrastruktur Digital SantriCity313',
+        status: 'Berjalan Optimal',
+      },
+    ],
+  },
+  {
+    id: 'sdg-pilar-2',
+    kodePilar: 'ekonomi-umat',
+    nomorUrut: 2,
+    namaPilarTabel: 'Ekonomi Umat',
+    judulLengkap: 'Kemandirian Ekonomi & Ekosistem Kewirausahaan',
+    prinsipKaffah: 'Muamalah & Kemandirian',
+    ringkasanPeran:
+      'Pesantren bertransformasi dari sekadar lembaga pendidikan menjadi pusat pemberdayaan ekonomi umat yang mandiri secara finansial.',
+    sdgTerkait: [1, 8],
+    labelSdgUtama: 'SDG 1 (Tanpa Kemiskinan) · SDG 8 (Pertumbuhan Ekonomi)',
+    implementasiKonkret: [
+      'Badan Usaha Milik Pesantren (BUMP), koperasi digital, agribisnis, dan industri kreatif halal.',
+      'Inkubator santripreneur melalui pelatihan manajemen bisnis, keuangan syariah, dan pemasaran digital.',
+    ],
+    poinStrategis: [
+      {
+        judul: 'Unit Usaha & Inkubator Bisnis',
+        uraian:
+          'Membangun koperasi pesantren, unit bisnis digital, agribisnis, atau industri kreatif yang dikelola secara profesional untuk menopang biaya operasional pesantren sekaligus membuka lapangan kerja bagi masyarakat sekitar.',
+      },
+      {
+        judul: 'Kewirausahaan Santri (Santripreneur)',
+        uraian:
+          'Membekali santri dengan pelatihan manajemen bisnis, keuangan syariah, dan pemasaran digital agar lulusan siap berdakwah sekaligus mandiri secara ekonomi dan mengentaskan kemiskinan.',
+      },
+    ],
+    inisiatif: [
+      {
+        id: 'sdg-ini-2a',
+        namaProgram: 'Badan Usaha Milik Pesantren (BUMP) & Koperasi Halal',
+        sdgTag: 'SDG 8 · Ekonomi Layak',
+        targetKinerja: 'Menopang minimal 35% biaya operasional & menyerap tenaga kerja warga sekitar',
+        capaianPersen: 84,
+        metrikLapangan: '7 unit usaha aktif · 38 warga lokal terserap',
+        penanggungJawab: 'Direktorat Ekonomi & Klinik Bisnis Syariah',
+        status: 'Berjalan Optimal',
+      },
+      {
+        id: 'sdg-ini-2b',
+        namaProgram: 'Inkubasi Santripreneur & Beasiswa Pemberdayaan Dhuafa',
+        sdgTag: 'SDG 1 · Pengentasan Kemiskinan',
+        targetKinerja: 'Pendampingan akad syariah, sertifikasi halal & penyaluran zakat usaha 2,5%',
+        capaianPersen: 79,
+        metrikLapangan: '19 tim startup santri · 42 penerima subsidi UKT',
+        penanggungJawab: 'Klinik Bisnis Syariah & Laziswaf 313',
+        status: 'Dalam Pengembangan',
+      },
+    ],
+  },
+  {
+    id: 'sdg-pilar-3',
+    kodePilar: 'ekologi-pangan',
+    nomorUrut: 3,
+    namaPilarTabel: 'Ekologi & Pangan',
+    judulLengkap: 'Ekopesantren & Konservasi Lingkungan',
+    prinsipKaffah: 'Khalifah fil Ardh',
+    ringkasanPeran:
+      "Prinsip Islam sebagai rahmatan lil 'alamin dan manusia sebagai khalifah di bumi diwujudkan melalui pengelolaan lingkungan pesantren yang berkelanjutan.",
+    sdgTerkait: [2, 6, 7, 12, 13],
+    labelSdgUtama: 'SDG 2 (Pangan) · SDG 6 (Air) · SDG 7 (Energi) · SDG 12 & 13 (Iklim)',
+    implementasiKonkret: [
+      'Bank sampah, komposting mandiri, sanitasi bersih, serta daur ulang air wudhu (greywater recycling) untuk irigasi lahan.',
+      'Panel surya efisiensi energi asrama serta urban farming, hidroponik, dan peternakan terpadu untuk dapur pesantren.',
+    ],
+    poinStrategis: [
+      {
+        judul: 'Manajemen Limbah & Sanitasi (SDG 6 & 12)',
+        uraian:
+          'Menerapkan sistem pengelolaan sampah terpadu (bank sampah, komposting mandiri), sanitasi bersih, serta efisiensi penggunaan air wudhu melalui daur ulang air (greywater recycling) untuk irigasi lahan pesantren.',
+      },
+      {
+        judul: 'Energi Terbarukan & Ketahanan Pangan (SDG 7 & 2)',
+        uraian:
+          'Memanfaatkan panel surya untuk efisiensi energi asrama dan mengembangkan pertanian urban (urban farming), hidroponik, atau peternakan terpadu guna memenuhi kebutuhan pangan dapur pesantren secara mandiri.',
+      },
+    ],
+    inisiatif: [
+      {
+        id: 'sdg-ini-3a',
+        namaProgram: 'Daur Ulang Air Wudhu (Greywater) & Bank Sampah Nol Limbah',
+        sdgTag: 'SDG 6 & 12 · Air Bersih & Konsumsi Bertanggung Jawab',
+        targetKinerja: '60% air wudhu terdaur ulang untuk irigasi taman & reduksi sampah TPA 75%',
+        capaianPersen: 81,
+        metrikLapangan: '14.200 L/hari air wudhu tersaring · 1.8 ton kompos/bulan',
+        penanggungJawab: 'Tim Ekopesantren & Kebersihan Asrama',
+        status: 'Berjalan Optimal',
+      },
+      {
+        id: 'sdg-ini-3b',
+        namaProgram: 'PLTS Atap Asrama & Hidroponik Pangan Dapur Santri',
+        sdgTag: 'SDG 2, 7 & 13 · Energi Bersih, Pangan & Aksi Iklim',
+        targetKinerja: 'Pasokan energi surya 30% zona belajar & swasembada sayur dapur 45%',
+        capaianPersen: 76,
+        metrikLapangan: '28 kWp panel surya · 1.400 lubang tanam hidroponik',
+        penanggungJawab: 'Divisi Energi Terbarukan & Agribisnis',
+        status: 'Dalam Pengembangan',
+      },
+    ],
+  },
+  {
+    id: 'sdg-pilar-4',
+    kodePilar: 'kesehatan-sosial',
+    nomorUrut: 4,
+    namaPilarTabel: 'Kesehatan & Sosial',
+    judulLengkap: 'Kesehatan Santri & Kesejahteraan Komunitas',
+    prinsipKaffah: 'Hifdzun Nafs (Menjaga Jiwa)',
+    ringkasanPeran:
+      'Lingkungan asrama dengan kepadatan tinggi memerlukan standar kesehatan preventif, gizi dapur umum, serta pendampingan psikologis agar proses belajar berjalan optimal.',
+    sdgTerkait: [3, 5],
+    labelSdgUtama: 'SDG 3 (Kesehatan & Kesejahteraan) · SDG 5 (Kesetaraan Akses)',
+    implementasiKonkret: [
+      'Poskestren dengan rekam medis digital, edukasi gizi seimbang dapur santri, dan inspeksi sanitasi asrama rutin.',
+      'Sistem pengasuhan ramah anak dan lingkungan bebas perundungan (anti-bullying) dengan bimbingan psikologis-spiritual.',
+    ],
+    poinStrategis: [
+      {
+        judul: 'Pos Kesehatan Pesantren (Poskestren)',
+        uraian:
+          'Menyediakan layanan kesehatan dasar, edukasi gizi seimbang untuk dapur umum, serta pemantauan sanitasi asrama untuk mencegah penyakit menular.',
+      },
+      {
+        judul: 'Kesehatan Mental & Pembinaan Karakter',
+        uraian:
+          'Membangun lingkungan bebas perundungan (anti-bullying) dengan pendampingan psikologis dan spiritual yang seimbang serta akses pengasuhan yang adil.',
+      },
+    ],
+    inisiatif: [
+      {
+        id: 'sdg-ini-4a',
+        namaProgram: 'Poskestren Preventif & Audit Gizi Seimbang Dapur Umum',
+        sdgTag: 'SDG 3 · Kehidupan Sehat & Sejahtera',
+        targetKinerja: 'Skrining vital berkala 100% santri & sanitasi kamar skor ≥ 90',
+        capaianPersen: 91,
+        metrikLapangan: '3 siklus menu gizi · respon medis < 15 menit',
+        penanggungJawab: 'Tim Medis Poskestren & Dapur Kaffah',
+        status: 'Berjalan Optimal',
+      },
+      {
+        id: 'sdg-ini-4b',
+        namaProgram: 'Pesantren Ramah Anak, Anti-Bullying & Konseling Adab',
+        sdgTag: 'SDG 3 & 5 · Kesehatan Mental & Kesetaraan Akses',
+        targetKinerja: 'Zero toleransi perundungan & kesetaraan akses pembinaan putra-putri',
+        capaianPersen: 89,
+        metrikLapangan: '12 musyrif konselor · kanal aduan aman wali-santri',
+        penanggungJawab: 'Majelis Pengasuhan & Bimbingan Konseling',
+        status: 'Berjalan Optimal',
+      },
+    ],
+  },
+  {
+    id: 'sdg-pilar-5',
+    kodePilar: 'tata-kelola',
+    nomorUrut: 5,
+    namaPilarTabel: 'Tata Kelola',
+    judulLengkap: 'Kemitraan & Tata Kelola Kelembagaan',
+    prinsipKaffah: "Amanah & Ta'awun",
+    ringkasanPeran:
+      'Penerapan SDGs memperkuat kredibilitas pesantren di mata publik, regulator, dan mitra strategis melalui akuntabilitas keuangan serta jejaring kolaborasi multipihak.',
+    sdgTerkait: [16, 17],
+    labelSdgUtama: 'SDG 16 (Kelembagaan Akuntabel) · SDG 17 (Kemitraan Global)',
+    implementasiKonkret: [
+      'Audit keuangan transparan, pelaporan SPP/wakaf berbasis digital, dan kepatuhan regulasi pendidikan.',
+      'Kemitraan strategis bersama pemerintah, CSR korporasi, universitas, lembaga filantropi, dan komunitas teknologi.',
+    ],
+    poinStrategis: [
+      {
+        judul: 'Akuntabilitas & Transparansi (SDG 16)',
+        uraian:
+          'Menerapkan manajemen keuangan dan administrasi yang transparan, akuntabel, serta taat regulasi sehingga meningkatkan kepercayaan donatur maupun wakif.',
+      },
+      {
+        judul: 'Jejaring Kolaborasi (SDG 17)',
+        uraian:
+          'Membuka peluang kerja sama strategis dengan pemerintah, sektor swasta (program CSR), akademisi, dan komunitas teknologi untuk akselerasi program pengembangan pesantren.',
+      },
+    ],
+    inisiatif: [
+      {
+        id: 'sdg-ini-5a',
+        namaProgram: 'Audit Keuangan Terbuka, Pelaporan Wakaf & Tata Kelola Digital',
+        sdgTag: 'SDG 16 · Kelembagaan Tangguh & Transparan',
+        targetKinerja: '100% transaksi SPP, zakat & wakaf tercatat akuntabel dengan arsip tahunan',
+        capaianPersen: 94,
+        metrikLapangan: 'Laporan berkala wakif · arsip ZIP tahunan aktif',
+        penanggungJawab: 'Bendahara & Konsol Admin SantriCity',
+        status: 'Berjalan Optimal',
+      },
+      {
+        id: 'sdg-ini-5b',
+        namaProgram: 'Aliansi Kemitraan Pemerintah, CSR Industri & Kampus Global',
+        sdgTag: 'SDG 17 · Kemitraan Mencapai Tujuan',
+        targetKinerja: 'Kolaborasi beasiswa, riset ekopesantren & inkubasi bersama 15+ mitra',
+        capaianPersen: 83,
+        metrikLapangan: '12 jalur beasiswa mitra · 14 MoU aktif',
+        penanggungJawab: 'Biro Kemitraan & Universitas Islamicity',
+        status: 'Berjalan Optimal',
+      },
+    ],
+  },
+];
+
+export const INITIAL_SDG_LOGS: SdgInitiativeLog[] = [
+  {
+    id: 'sdg-log-01',
+    tanggal: '2026-12-06',
+    kodePilar: 'ekologi-pangan',
+    sdgTarget: 'SDG 6 & 12',
+    judulAktivitas: 'Operasional Bio-Filter Greywater Masjid Al-Furqan',
+    dampakTerukur: '14.200 liter air bekas wudhu tersaring untuk menyiram kebun hidroponik & taman asrama.',
+    petugasNama: 'Ust. Hamzah Al-Banjari (Koord. Ekopesantren)',
+    statusVerifikasi: 'Terverifikasi',
+  },
+  {
+    id: 'sdg-log-02',
+    tanggal: '2026-12-04',
+    kodePilar: 'intelektual-teknologi',
+    sdgTarget: 'SDG 4 & 9',
+    judulAktivitas: 'Integrasi Kurikulum Tahfidz Mutqin + Rekayasa Aplikasi Qur’an',
+    dampakTerukur: '68 santri menyelesaikan modul pemrograman web & basis data mutabaah halaqah.',
+    petugasNama: 'Eng. Zaidan Al-Khwarizmi, M.Sc.',
+    statusVerifikasi: 'Terverifikasi',
+  },
+  {
+    id: 'sdg-log-03',
+    tanggal: '2026-12-02',
+    kodePilar: 'ekologi-pangan',
+    sdgTarget: 'SDG 2, 7 & 13',
+    judulAktivitas: 'Panen Sayur Hidroponik & Audit Daya PLTS Asrama',
+    dampakTerukur: '185 kg sawi/selada segar tersalurkan ke dapur pesantren; penghematan listrik 1.120 kWh/pekan.',
+    petugasNama: 'Tim Santripreneur Agribisnis',
+    statusVerifikasi: 'Terverifikasi',
+  },
+  {
+    id: 'sdg-log-04',
+    tanggal: '2026-11-29',
+    kodePilar: 'ekonomi-umat',
+    sdgTarget: 'SDG 1 & 8',
+    judulAktivitas: 'Penyaluran Zakat Produktif 2,5% BUMP untuk Beasiswa Santri',
+    dampakTerukur: 'Rp 18.500.000 margin unit usaha halal dialokasikan ke voucher pendidikan 14 santri.',
+    petugasNama: 'Bendahara & Klinik Bisnis Syariah',
+    statusVerifikasi: 'Terverifikasi',
+  },
+  {
+    id: 'sdg-log-05',
+    tanggal: '2026-11-27',
+    kodePilar: 'kesehatan-sosial',
+    sdgTarget: 'SDG 3 & 5',
+    judulAktivitas: 'Inspeksi Sanitasi Asrama & Lokakarya Pengasuhan Anti-Bullying',
+    dampakTerukur: '12 asrama meraih skor sanitasi bersih ≥ 92 dan penguatan kader teman sebaya ramah anak.',
+    petugasNama: 'dr. Ahmad Fauzi (Poskestren 313)',
+    statusVerifikasi: 'Terverifikasi',
+  },
+];
+
+export const INITIAL_SDG_YEARLY_TRENDS: SdgYearlyTrendPoint[] = [
+  {
+    tahun: '2022',
+    milestone: 'Inisiasi digitalisasi akademik & Poskestren dasar asrama',
+    intelektualTeknologi: 58,
+    ekonomiUmat: 46,
+    ekologiPangan: 42,
+    kesehatanSosial: 64,
+    tataKelola: 60,
+    indeksKaffahSdg: 54,
+  },
+  {
+    tahun: '2023',
+    milestone: 'Peluncuran BUMP koperasi halal & kurikulum terpadu coding-tahfidz',
+    intelektualTeknologi: 68,
+    ekonomiUmat: 58,
+    ekologiPangan: 52,
+    kesehatanSosial: 73,
+    tataKelola: 70,
+    indeksKaffahSdg: 64,
+  },
+  {
+    tahun: '2024',
+    milestone: 'Instalasi daur ulang air wudhu (greywater) & bank sampah nol limbah',
+    intelektualTeknologi: 76,
+    ekonomiUmat: 67,
+    ekologiPangan: 63,
+    kesehatanSosial: 80,
+    tataKelola: 78,
+    indeksKaffahSdg: 73,
+  },
+  {
+    tahun: '2025',
+    milestone: 'Operasional PLTS atap surya, hidroponik dapur & audit wakaf terbuka',
+    intelektualTeknologi: 84,
+    ekonomiUmat: 75,
+    ekologiPangan: 71,
+    kesehatanSosial: 86,
+    tataKelola: 84,
+    indeksKaffahSdg: 80,
+  },
+];
+
 
 
 

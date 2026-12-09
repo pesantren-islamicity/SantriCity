@@ -33,6 +33,7 @@ import {
   Ticket,
   Scale,
   Library,
+  Leaf,
 } from 'lucide-react';
 import { AIDailyDigestSection } from './AIDailyDigestSection';
 import { GrowthTimelineSection } from './GrowthTimelineSection';
@@ -709,6 +710,32 @@ export const DashboardKaffah: React.FC<DashboardKaffahProps> = ({
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
+      </div>
+
+      {/* SDGs & Ekopesantren Kaffah Strip */}
+      <div className="p-5 rounded-xl bg-neutral-900 border border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-neutral-950 border border-neutral-800 flex items-center justify-center shrink-0">
+            <Leaf className="w-5 h-5 text-emerald-400" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-sm font-semibold text-white">
+              Peranan SDGs & Ekopesantren SantriCity313 Kaffah
+            </h3>
+            <p className="text-xs text-neutral-400">
+              5 Pilar Kaffah–SDGs (SDG 1–17) · Kurikulum IT-Tahfidz · BUMP Santripreneur · Daur Ulang Air Wudhu & Panel Surya · Tata Kelola Wakaf Transparan
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onNavigateTab('sdgs')}
+          className="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-neutral-950 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 self-start sm:self-center cursor-pointer"
+        >
+          <span>Lihat Peta SDGs</span>
+          <ChevronRight className="w-3.5 h-3.5" />
+        </button>
       </div>
     </div>
   );

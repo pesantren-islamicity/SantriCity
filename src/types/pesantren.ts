@@ -1088,3 +1088,78 @@ export interface ELibraryAIRecommendation {
   rencanaLiterasiSantri: string[];
   nasihatLiterasi: string;
 }
+
+export type SdgGoalNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 12 | 13 | 16 | 17;
+
+export type SdgPillarCode =
+  | 'intelektual-teknologi'
+  | 'ekonomi-umat'
+  | 'ekologi-pangan'
+  | 'kesehatan-sosial'
+  | 'tata-kelola';
+
+export interface SdgInitiativeItem {
+  id: string;
+  namaProgram: string;
+  sdgTag: string;
+  targetKinerja: string;
+  capaianPersen: number;
+  metrikLapangan: string;
+  penanggungJawab: string;
+  status: 'Berjalan Optimal' | 'Dalam Pengembangan' | 'Perlu Akselerasi';
+}
+
+export interface SdgPillarProgram {
+  id: string;
+  kodePilar: SdgPillarCode;
+  nomorUrut: number;
+  namaPilarTabel: string;
+  judulLengkap: string;
+  prinsipKaffah: string;
+  ringkasanPeran: string;
+  sdgTerkait: SdgGoalNumber[];
+  labelSdgUtama: string;
+  implementasiKonkret: string[];
+  poinStrategis: {
+    judul: string;
+    uraian: string;
+  }[];
+  inisiatif: SdgInitiativeItem[];
+}
+
+export interface SdgInitiativeLog {
+  id: string;
+  tanggal: string;
+  kodePilar: SdgPillarCode;
+  sdgTarget: string;
+  judulAktivitas: string;
+  dampakTerukur: string;
+  petugasNama: string;
+  statusVerifikasi: 'Terverifikasi' | 'Menunggu Verifikasi';
+}
+
+export interface SdgImpactAIReport {
+  fokusPilar: SdgPillarCode | 'Semua';
+  assessedAt: string;
+  ringkasanStrategis: string;
+  keselarasanKaffah: string;
+  rencanaAksi90Hari: {
+    program: string;
+    sdgGoal: string;
+    langkahKonkret: string;
+    indikatorDampak: string;
+  }[];
+  rekomendasiKemitraan: string[];
+  nasihatEkopesantren: string;
+}
+
+export interface SdgYearlyTrendPoint {
+  tahun: string;
+  milestone: string;
+  intelektualTeknologi: number;
+  ekonomiUmat: number;
+  ekologiPangan: number;
+  kesehatanSosial: number;
+  tataKelola: number;
+  indeksKaffahSdg: number;
+}

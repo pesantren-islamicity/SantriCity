@@ -29,6 +29,7 @@ export const translations = {
     navHajiUmroh: 'Prodi Manajemen Haji & Umroh',
     navUniversitas: 'Universitas Islamicity Int.',
     navElibrary: 'Perpustakaan Digital (E-Library)',
+    navSdgs: 'SDGs & Ekopesantren Kaffah',
     navAI: 'Analitik AI Kaffah',
     navAdmin: 'Konsol Admin & Backup',
 
@@ -101,6 +102,7 @@ export const translations = {
     navHajiUmroh: 'Hajj & Umrah Management Dept.',
     navUniversitas: 'Islamicity Int. University',
     navElibrary: 'Islamicity E-Library',
+    navSdgs: 'Kaffah SDGs & Eco-Pesantren',
     navAI: 'AI Kaffah Analytics',
     navAdmin: 'Admin & Backup Console',
 
@@ -173,6 +175,7 @@ export const translations = {
     navHajiUmroh: 'برنامج إدارة الحج والعمرة الكافة',
     navUniversitas: 'جامعة إسلامي سيتي الدولية',
     navElibrary: 'المكتبة الرقمية الإسلامية',
+    navSdgs: 'أهداف التنمية المستدامة والبيئة',
     navAI: 'التحليل الذكي المتكامل',
     navAdmin: 'لوحة التحكم والنسخ',
 

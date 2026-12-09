@@ -28,6 +28,7 @@ import {
   Compass,
   Landmark,
   Library,
+  Leaf,
 } from 'lucide-react';
 
 export type ActiveTab =
@@ -47,6 +48,7 @@ export type ActiveTab =
   | 'haji-umroh'
   | 'universitas'
   | 'elibrary'
+  | 'sdgs'
   | 'ai'
   | 'admin';
 
@@ -105,6 +107,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'haji-umroh', label: (t as any).navHajiUmroh || 'Prodi Manajemen Haji & Umroh', icon: Compass, badge: 'QS 22:27-29' },
     { id: 'universitas', label: (t as any).navUniversitas || 'Universitas Islamicity Int.', icon: Landmark, badge: '4 Fakultas' },
     { id: 'elibrary', label: (t as any).navElibrary || 'Perpustakaan Digital (E-Library)', icon: Library, badge: 'E-Book QR' },
+    { id: 'sdgs', label: (t as any).navSdgs || 'SDGs & Ekopesantren Kaffah', icon: Leaf, badge: '5 Pilar' },
     { id: 'ai', label: t.navAI, icon: Sparkles, badge: 'AI 360°' },
     { id: 'admin', label: t.navAdmin, icon: ShieldAlert },
   ];

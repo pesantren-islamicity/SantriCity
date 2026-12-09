@@ -1,6 +1,6 @@
 export function exportToCsv(filename: string, rows: Record<string, unknown>[]): void {
   if (!rows || !rows.length) {
-    alert('Tidak ada data untuk diekspor ke CSV.');
+    console.warn('Tidak ada data untuk diekspor ke CSV.');
     return;
   }
 
@@ -20,7 +20,7 @@ export function exportToCsv(filename: string, rows: Record<string, unknown>[]): 
     ),
   ].join('\r\n');
 
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.setAttribute('href', url);
