@@ -36,6 +36,8 @@ import {
   SdgPillarProgram,
   SdgInitiativeItem,
   SdgInitiativeLog,
+  MonthlyJuzTargetPlan,
+  SubjectGradeTarget,
 } from './types/pesantren';
 import {
   INITIAL_SANTRI_LIST,
@@ -66,6 +68,8 @@ import {
   INITIAL_ELIBRARY_LOANS,
   INITIAL_SDG_PILLARS,
   INITIAL_SDG_LOGS,
+  INITIAL_MONTHLY_JUZ_PLANS,
+  INITIAL_SUBJECT_GRADE_TARGETS,
 } from './data/mockData';
 import { loadFromLocal, saveToLocal } from './services/storageService';
 import { analyzeSantriKaffah } from './services/geminiService';
@@ -313,6 +317,36 @@ function sanitizeSdgLogs(raw: unknown): SdgInitiativeLog[] {
   );
 }
 
+function sanitizeMonthlyJuzPlans(raw: unknown): MonthlyJuzTargetPlan[] {
+  if (!Array.isArray(raw)) return INITIAL_MONTHLY_JUZ_PLANS;
+  return raw.filter(
+    (item): item is MonthlyJuzTargetPlan =>
+      Boolean(
+        item &&
+          typeof item === 'object' &&
+          typeof (item as MonthlyJuzTargetPlan).id === 'string' &&
+          typeof (item as MonthlyJuzTargetPlan).santriId === 'string' &&
+          typeof (item as MonthlyJuzTargetPlan).bulan === 'string' &&
+          typeof (item as MonthlyJuzTargetPlan).targetJuzBulanIni === 'number'
+      )
+  );
+}
+
+function sanitizeSubjectGradeTargets(raw: unknown): SubjectGradeTarget[] {
+  if (!Array.isArray(raw)) return INITIAL_SUBJECT_GRADE_TARGETS;
+  return raw.filter(
+    (item): item is SubjectGradeTarget =>
+      Boolean(
+        item &&
+          typeof item === 'object' &&
+          typeof (item as SubjectGradeTarget).id === 'string' &&
+          typeof (item as SubjectGradeTarget).santriId === 'string' &&
+          typeof (item as SubjectGradeTarget).mapel === 'string' &&
+          typeof (item as SubjectGradeTarget).targetNilai === 'number'
+      )
+  );
+}
+
 function loadArrayFromLocal<T>(
   key: string,
   fallback: T[],
@@ -457,6 +491,14 @@ export default function App() {
   const [sdgLogs, setSdgLogs] = useState<SdgInitiativeLog[]>(() =>
     sanitizeSdgLogs(loadFromLocal<unknown>('sdgLogs', INITIAL_SDG_LOGS))
   );
+  const [monthlyJuzPlans, setMonthlyJuzPlans] = useState<MonthlyJuzTargetPlan[]>(() =>
+    sanitizeMonthlyJuzPlans(loadFromLocal<unknown>('monthlyJuzPlans', INITIAL_MONTHLY_JUZ_PLANS))
+  );
+  const [subjectGradeTargets, setSubjectGradeTargets] = useState<SubjectGradeTarget[]>(() =>
+    sanitizeSubjectGradeTargets(
+      loadFromLocal<unknown>('subjectGradeTargets', INITIAL_SUBJECT_GRADE_TARGETS)
+    )
+  );
 
   const [unreadBroadcastCount, setUnreadBroadcastCount] = useState<number>(2);
   const [readGoalAlertIds, setReadGoalAlertIds] = useState<string[]>(() => getReadAlertIds());
@@ -527,6 +569,8 @@ export default function App() {
     saveToLocal('elibraryLoans', elibraryLoans);
     saveToLocal('sdgPillars', sdgPillars);
     saveToLocal('sdgLogs', sdgLogs);
+    saveToLocal('monthlyJuzPlans', monthlyJuzPlans);
+    saveToLocal('subjectGradeTargets', subjectGradeTargets);
   }, [
     santriList,
     activeSantriId,
@@ -554,6 +598,8 @@ export default function App() {
     elibraryLoans,
     sdgPillars,
     sdgLogs,
+    monthlyJuzPlans,
+    subjectGradeTargets,
   ]);
 
   // Dark Mode root class syncing
@@ -677,6 +723,58 @@ export default function App() {
 
   const handleDeleteAcademicGoal = (goalId: string) => {
     setAcademicGoals((prev) => prev.filter((g) => g.id !== goalId));
+  };
+
+  const handleAddMonthlyJuzPlan = (plan: Omit<MonthlyJuzTargetPlan, 'id'>) => {
+    const created: MonthlyJuzTargetPlan = {
+      ...plan,
+      id: `mjp-${Date.now()}`,
+    };
+    setMonthlyJuzPlans((prev) => [...prev, created]);
+  };
+
+  const handleUpdateMonthlyJuzPlan = (updated: MonthlyJuzTargetPlan) => {
+    setMonthlyJuzPlans((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+  };
+
+  const handleDeleteMonthlyJuzPlan = (planId: string) => {
+    setMonthlyJuzPlans((prev) => prev.filter((p) => p.id !== planId));
+  };
+
+  const handleReplaceSantriMonthlyJuzPlans = (
+    santriId: string,
+    newPlans: MonthlyJuzTargetPlan[]
+  ) => {
+    setMonthlyJuzPlans((prev) => [
+      ...prev.filter((p) => p.santriId !== santriId),
+      ...newPlans,
+    ]);
+  };
+
+  const handleAddSubjectGradeTarget = (target: Omit<SubjectGradeTarget, 'id'>) => {
+    const created: SubjectGradeTarget = {
+      ...target,
+      id: `sgt-${Date.now()}`,
+    };
+    setSubjectGradeTargets((prev) => [...prev, created]);
+  };
+
+  const handleUpdateSubjectGradeTarget = (updated: SubjectGradeTarget) => {
+    setSubjectGradeTargets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+  };
+
+  const handleDeleteSubjectGradeTarget = (targetId: string) => {
+    setSubjectGradeTargets((prev) => prev.filter((t) => t.id !== targetId));
+  };
+
+  const handleSyncSubjectGradeTargets = (
+    santriId: string,
+    syncedTargets: SubjectGradeTarget[]
+  ) => {
+    setSubjectGradeTargets((prev) => [
+      ...prev.filter((t) => t.santriId !== santriId),
+      ...syncedTargets,
+    ]);
   };
 
   const handleAddPresensi = (entry: Omit<PresensiHarian, 'id'>) => {
@@ -1100,6 +1198,8 @@ export default function App() {
     if (restored.elibraryLoans) setElibraryLoans(sanitizeELibraryLoans(restored.elibraryLoans));
     if (restored.sdgPillars) setSdgPillars(sanitizeSdgPillars(restored.sdgPillars));
     if (restored.sdgLogs) setSdgLogs(sanitizeSdgLogs(restored.sdgLogs));
+    if (restored.monthlyJuzPlans) setMonthlyJuzPlans(sanitizeMonthlyJuzPlans(restored.monthlyJuzPlans));
+    if (restored.subjectGradeTargets) setSubjectGradeTargets(sanitizeSubjectGradeTargets(restored.subjectGradeTargets));
   };
 
   const fullDatabaseState = {
@@ -1129,6 +1229,8 @@ export default function App() {
     elibraryLoans,
     sdgPillars,
     sdgLogs,
+    monthlyJuzPlans,
+    subjectGradeTargets,
     exportedAt: new Date().toISOString(),
   };
 
@@ -1207,6 +1309,10 @@ export default function App() {
             <TahfidzModule
               santri={activeSantri}
               tahfidzList={santriTahfidz}
+              nilaiList={santriNilai}
+              allSantriList={santriList}
+              allNilaiList={nilaiList}
+              allTahfidzList={tahfidzList}
               onAddEntry={handleAddTahfidz}
               onUpdateEntry={handleUpdateTahfidz}
               currentRole={currentRole}
@@ -1241,6 +1347,16 @@ export default function App() {
               onAddGoal={handleAddAcademicGoal}
               onUpdateGoal={handleUpdateAcademicGoal}
               onDeleteGoal={handleDeleteAcademicGoal}
+              monthlyJuzPlans={monthlyJuzPlans}
+              onAddMonthlyJuzPlan={handleAddMonthlyJuzPlan}
+              onUpdateMonthlyJuzPlan={handleUpdateMonthlyJuzPlan}
+              onDeleteMonthlyJuzPlan={handleDeleteMonthlyJuzPlan}
+              onReplaceSantriMonthlyJuzPlans={handleReplaceSantriMonthlyJuzPlans}
+              subjectGradeTargets={subjectGradeTargets}
+              onAddSubjectGradeTarget={handleAddSubjectGradeTarget}
+              onUpdateSubjectGradeTarget={handleUpdateSubjectGradeTarget}
+              onDeleteSubjectGradeTarget={handleDeleteSubjectGradeTarget}
+              onSyncSubjectGradeTargets={handleSyncSubjectGradeTargets}
             />
           )}
 

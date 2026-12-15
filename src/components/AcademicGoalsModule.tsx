@@ -9,7 +9,15 @@ import {
   TahfidzEntry,
   UserRole,
   Language,
+  MonthlyJuzTargetPlan,
+  SubjectGradeTarget,
 } from '../types/pesantren';
+import {
+  INITIAL_MONTHLY_JUZ_PLANS,
+  INITIAL_SUBJECT_GRADE_TARGETS,
+} from '../data/mockData';
+import { MonthlyJuzPlannerPanel } from './MonthlyJuzPlannerPanel';
+import { SubjectGradeTargetsPanel } from './SubjectGradeTargetsPanel';
 import {
   Target,
   Sparkles,
@@ -56,6 +64,16 @@ interface AcademicGoalsModuleProps {
   onAddGoal: (goal: Omit<AcademicGoal, 'id' | 'createdAt' | 'updatedAt'>) => void;
   onUpdateGoal: (goal: AcademicGoal) => void;
   onDeleteGoal: (goalId: string) => void;
+  monthlyJuzPlans?: MonthlyJuzTargetPlan[];
+  onAddMonthlyJuzPlan?: (plan: Omit<MonthlyJuzTargetPlan, 'id'>) => void;
+  onUpdateMonthlyJuzPlan?: (plan: MonthlyJuzTargetPlan) => void;
+  onDeleteMonthlyJuzPlan?: (planId: string) => void;
+  onReplaceSantriMonthlyJuzPlans?: (santriId: string, newPlans: MonthlyJuzTargetPlan[]) => void;
+  subjectGradeTargets?: SubjectGradeTarget[];
+  onAddSubjectGradeTarget?: (target: Omit<SubjectGradeTarget, 'id'>) => void;
+  onUpdateSubjectGradeTarget?: (target: SubjectGradeTarget) => void;
+  onDeleteSubjectGradeTarget?: (targetId: string) => void;
+  onSyncSubjectGradeTargets?: (santriId: string, syncedTargets: SubjectGradeTarget[]) => void;
 }
 
 export const AcademicGoalsModule: React.FC<AcademicGoalsModuleProps> = ({
@@ -68,7 +86,101 @@ export const AcademicGoalsModule: React.FC<AcademicGoalsModuleProps> = ({
   onAddGoal,
   onUpdateGoal,
   onDeleteGoal,
+  monthlyJuzPlans,
+  onAddMonthlyJuzPlan,
+  onUpdateMonthlyJuzPlan,
+  onDeleteMonthlyJuzPlan,
+  onReplaceSantriMonthlyJuzPlans,
+  subjectGradeTargets,
+  onAddSubjectGradeTarget,
+  onUpdateSubjectGradeTarget,
+  onDeleteSubjectGradeTarget,
+  onSyncSubjectGradeTargets,
 }) => {
+  const [activeSubTab, setActiveSubTab] = useState<'sasaran' | 'juz-bulanan' | 'nilai-mapel'>('sasaran');
+  const [fallbackMonthlyPlans, setFallbackMonthlyPlans] = useState<MonthlyJuzTargetPlan[]>(
+    INITIAL_MONTHLY_JUZ_PLANS
+  );
+  const [fallbackGradeTargets, setFallbackGradeTargets] = useState<SubjectGradeTarget[]>(
+    INITIAL_SUBJECT_GRADE_TARGETS
+  );
+
+  const effectiveMonthlyPlans = monthlyJuzPlans ?? fallbackMonthlyPlans;
+  const effectiveGradeTargets = subjectGradeTargets ?? fallbackGradeTargets;
+
+  const santriMonthlyPlans = effectiveMonthlyPlans.filter((p) => p.santriId === santri.id);
+  const santriSubjectTargets = effectiveGradeTargets.filter((t) => t.santriId === santri.id);
+
+  const handleAddPlanResolved = (plan: Omit<MonthlyJuzTargetPlan, 'id'>) => {
+    if (onAddMonthlyJuzPlan) {
+      onAddMonthlyJuzPlan(plan);
+    } else {
+      setFallbackMonthlyPlans((prev) => [...prev, { ...plan, id: `mjp-${Date.now()}` }]);
+    }
+  };
+
+  const handleUpdatePlanResolved = (plan: MonthlyJuzTargetPlan) => {
+    if (onUpdateMonthlyJuzPlan) {
+      onUpdateMonthlyJuzPlan(plan);
+    } else {
+      setFallbackMonthlyPlans((prev) => prev.map((p) => (p.id === plan.id ? plan : p)));
+    }
+  };
+
+  const handleDeletePlanResolved = (planId: string) => {
+    if (onDeleteMonthlyJuzPlan) {
+      onDeleteMonthlyJuzPlan(planId);
+    } else {
+      setFallbackMonthlyPlans((prev) => prev.filter((p) => p.id !== planId));
+    }
+  };
+
+  const handleReplacePlansResolved = (santriId: string, newPlans: MonthlyJuzTargetPlan[]) => {
+    if (onReplaceSantriMonthlyJuzPlans) {
+      onReplaceSantriMonthlyJuzPlans(santriId, newPlans);
+    } else {
+      setFallbackMonthlyPlans((prev) => [
+        ...prev.filter((p) => p.santriId !== santriId),
+        ...newPlans,
+      ]);
+    }
+  };
+
+  const handleAddTargetResolved = (target: Omit<SubjectGradeTarget, 'id'>) => {
+    if (onAddSubjectGradeTarget) {
+      onAddSubjectGradeTarget(target);
+    } else {
+      setFallbackGradeTargets((prev) => [...prev, { ...target, id: `sgt-${Date.now()}` }]);
+    }
+  };
+
+  const handleUpdateTargetResolved = (target: SubjectGradeTarget) => {
+    if (onUpdateSubjectGradeTarget) {
+      onUpdateSubjectGradeTarget(target);
+    } else {
+      setFallbackGradeTargets((prev) => prev.map((t) => (t.id === target.id ? target : t)));
+    }
+  };
+
+  const handleDeleteTargetResolved = (targetId: string) => {
+    if (onDeleteSubjectGradeTarget) {
+      onDeleteSubjectGradeTarget(targetId);
+    } else {
+      setFallbackGradeTargets((prev) => prev.filter((t) => t.id !== targetId));
+    }
+  };
+
+  const handleSyncTargetsResolved = (santriId: string, syncedTargets: SubjectGradeTarget[]) => {
+    if (onSyncSubjectGradeTargets) {
+      onSyncSubjectGradeTargets(santriId, syncedTargets);
+    } else {
+      setFallbackGradeTargets((prev) => [
+        ...prev.filter((t) => t.santriId !== santriId),
+        ...syncedTargets,
+      ]);
+    }
+  };
+
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [velocityFilter, setVelocityFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -426,35 +538,104 @@ export const AcademicGoalsModule: React.FC<AcademicGoalsModuleProps> = ({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <button
-            onClick={handleExportCsv}
-            className="px-3 py-2 rounded-xl text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-neutral-200 border border-neutral-800 transition-colors flex items-center gap-1.5"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Ekspor Sasaran CSV</span>
-          </button>
+          {activeSubTab === 'sasaran' && (
+            <>
+              <button
+                onClick={handleExportCsv}
+                className="px-3 py-2 rounded-xl text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-neutral-200 border border-neutral-800 transition-colors flex items-center gap-1.5"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Ekspor Sasaran CSV</span>
+              </button>
 
-          <button
-            onClick={handleEvaluateAllGoals}
-            disabled={isEvaluatingAll || santriGoals.length === 0}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 text-emerald-300 border border-emerald-500/30 transition-all flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isEvaluatingAll ? 'animate-spin text-emerald-400' : ''}`} />
-            <span>{isEvaluatingAll ? 'Menganalisis Progres...' : 'Lacak Progres Semua Target (AI)'}</span>
-          </button>
+              <button
+                onClick={handleEvaluateAllGoals}
+                disabled={isEvaluatingAll || santriGoals.length === 0}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 text-emerald-300 border border-emerald-500/30 transition-all flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isEvaluatingAll ? 'animate-spin text-emerald-400' : ''}`} />
+                <span>{isEvaluatingAll ? 'Menganalisis Progres...' : 'Lacak Progres Semua Target (AI)'}</span>
+              </button>
 
-          {(currentRole === 'santri' || currentRole === 'ustaz' || currentRole === 'admin' || currentRole === 'wali') && (
-            <button
-              onClick={handleOpenCreateModal}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-neutral-950 shadow-md shadow-emerald-950/40 transition-all flex items-center gap-1.5"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Tambah Sasaran Baru</span>
-            </button>
+              {(currentRole === 'santri' || currentRole === 'ustaz' || currentRole === 'admin' || currentRole === 'wali') && (
+                <button
+                  onClick={handleOpenCreateModal}
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-neutral-950 shadow-md shadow-emerald-950/40 transition-all flex items-center gap-1.5"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Tambah Sasaran Baru</span>
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
 
+      {/* Sub-navigation Tabs: Sasaran & Milestones | Target Hafalan Juz Bulanan | Target Nilai Mata Pelajaran */}
+      <div className="flex items-center gap-1 p-1 bg-neutral-900 border border-neutral-800 rounded-xl overflow-x-auto w-full sm:w-fit">
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('sasaran')}
+          className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+            activeSubTab === 'sasaran'
+              ? 'bg-neutral-800 text-white shadow-sm'
+              : 'text-neutral-400 hover:text-white'
+          }`}
+        >
+          Sasaran & Milestones ({santriGoals.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('juz-bulanan')}
+          className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+            activeSubTab === 'juz-bulanan'
+              ? 'bg-emerald-600 text-neutral-950 shadow-sm'
+              : 'text-neutral-400 hover:text-white'
+          }`}
+        >
+          Target Hafalan Juz Bulanan ({santriMonthlyPlans.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('nilai-mapel')}
+          className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+            activeSubTab === 'nilai-mapel'
+              ? 'bg-emerald-600 text-neutral-950 shadow-sm'
+              : 'text-neutral-400 hover:text-white'
+          }`}
+        >
+          Target Nilai Mata Pelajaran ({santriSubjectTargets.length})
+        </button>
+      </div>
+
+      {activeSubTab === 'juz-bulanan' && (
+        <MonthlyJuzPlannerPanel
+          santri={santri}
+          plans={santriMonthlyPlans}
+          tahfidzList={tahfidzList}
+          currentRole={currentRole}
+          onAddPlan={handleAddPlanResolved}
+          onUpdatePlan={handleUpdatePlanResolved}
+          onDeletePlan={handleDeletePlanResolved}
+          onReplaceSantriPlans={handleReplacePlansResolved}
+        />
+      )}
+
+      {activeSubTab === 'nilai-mapel' && (
+        <SubjectGradeTargetsPanel
+          santri={santri}
+          targets={santriSubjectTargets}
+          nilaiList={nilaiList}
+          currentRole={currentRole}
+          onAddTarget={handleAddTargetResolved}
+          onUpdateTarget={handleUpdateTargetResolved}
+          onDeleteTarget={handleDeleteTargetResolved}
+          onSyncFromNilai={handleSyncTargetsResolved}
+        />
+      )}
+
+      {activeSubTab === 'sasaran' && (
+      <>
       {/* KPI Overview Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="p-4 rounded-xl bg-neutral-900 border border-neutral-800 space-y-1">
@@ -1030,6 +1211,8 @@ export const AcademicGoalsModule: React.FC<AcademicGoalsModuleProps> = ({
           })
         )}
       </div>
+      </>
+      )}
 
       {/* Modal Create / Edit Goal */}
       {isModalOpen && (

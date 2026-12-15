@@ -17,6 +17,7 @@ import {
   GraduationCap,
   Award,
   FileSpreadsheet,
+  FileText,
   Plus,
   BookOpen,
   Search,
@@ -107,6 +108,7 @@ export const AkademikModule: React.FC<AkademikModuleProps> = ({
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isAddTopicModalOpen, setIsAddTopicModalOpen] = useState<boolean>(false);
   const [isCsvRecapModalOpen, setIsCsvRecapModalOpen] = useState<boolean>(false);
+  const [exportRecapFormat, setExportRecapFormat] = useState<'csv' | 'pdf'>('pdf');
 
   // Pre-fill states for Tutor Bot navigation
   const [tutorBotInitialSubject, setTutorBotInitialSubject] = useState<string>('');
@@ -450,7 +452,22 @@ export const AkademikModule: React.FC<AkademikModuleProps> = ({
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
-            onClick={() => setIsCsvRecapModalOpen(true)}
+            onClick={() => {
+              setExportRecapFormat('pdf');
+              setIsCsvRecapModalOpen(true);
+            }}
+            className="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-neutral-950 shadow-md shadow-emerald-950/40 transition-colors flex items-center gap-1.5 cursor-pointer"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>Ekspor Rekap PDF</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setExportRecapFormat('csv');
+              setIsCsvRecapModalOpen(true);
+            }}
             className="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-500/30 transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
@@ -697,13 +714,29 @@ export const AkademikModule: React.FC<AkademikModuleProps> = ({
               </div>
               <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-400">
                 <span>{tahfidzRecapSummary.totalSetoran}x setoran · Tajwid {tahfidzRecapSummary.avgTajwid ?? '-'}</span>
-                <button
-                  type="button"
-                  onClick={() => setIsCsvRecapModalOpen(true)}
-                  className="text-emerald-400 hover:text-emerald-300 font-semibold cursor-pointer"
-                >
-                  Ekspor CSV
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExportRecapFormat('pdf');
+                      setIsCsvRecapModalOpen(true);
+                    }}
+                    className="text-emerald-400 hover:text-emerald-300 font-semibold cursor-pointer"
+                  >
+                    PDF
+                  </button>
+                  <span className="text-neutral-700" aria-hidden="true">|</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExportRecapFormat('csv');
+                      setIsCsvRecapModalOpen(true);
+                    }}
+                    className="text-emerald-400 hover:text-emerald-300 font-semibold cursor-pointer"
+                  >
+                    CSV
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1967,7 +2000,7 @@ export const AkademikModule: React.FC<AkademikModuleProps> = ({
           </div>
         </div>
       )}
-      {/* Modal Ekspor Rekapitulasi Nilai & Capaian Tahfidz CSV */}
+      {/* Modal Ekspor Rekapitulasi Nilai & Capaian Tahfidz (PDF & CSV) */}
       <AcademicTahfidzCsvExportModal
         isOpen={isCsvRecapModalOpen}
         onClose={() => setIsCsvRecapModalOpen(false)}
@@ -1978,6 +2011,8 @@ export const AkademikModule: React.FC<AkademikModuleProps> = ({
         allNilaiList={resolvedAllNilai}
         allTahfidzList={resolvedAllTahfidz}
         currentRole={currentRole}
+        initialFormat={exportRecapFormat}
+        moduleContext="akademik"
       />
     </div>
   );

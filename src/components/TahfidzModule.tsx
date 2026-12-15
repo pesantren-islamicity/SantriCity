@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import {
   SantriProfile,
   TahfidzEntry,
+  NilaiMataPelajaran,
   UserRole,
   Language,
 } from '../types/pesantren';
@@ -11,6 +12,7 @@ import {
   Plus,
   CheckCircle2,
   FileSpreadsheet,
+  FileText,
   Search,
   Award,
   Sparkles,
@@ -24,16 +26,22 @@ import {
   Calendar,
   ChevronRight,
 } from 'lucide-react';
-import { exportToCsv } from '../services/storageService';
+import { exportToCsv, loadFromLocal } from '../services/storageService';
+import { INITIAL_NILAI_MAPEL } from '../data/mockData';
 import { TahfidzProfileBadgeCard } from './TahfidzProfileBadgeCard';
 import { TahfidzAudioRecorderModal } from './TahfidzAudioRecorderModal';
 import { TahfidzUstazVerificationModal } from './TahfidzUstazVerificationModal';
 import { AITahfidzPlannerPanel } from './AITahfidzPlannerPanel';
 import { TahfidzJuzProgressChart } from './TahfidzJuzProgressChart';
+import { AcademicTahfidzCsvExportModal } from './AcademicTahfidzCsvExportModal';
 
 interface TahfidzModuleProps {
   santri: SantriProfile;
   tahfidzList: TahfidzEntry[];
+  nilaiList?: NilaiMataPelajaran[];
+  allSantriList?: SantriProfile[];
+  allNilaiList?: NilaiMataPelajaran[];
+  allTahfidzList?: TahfidzEntry[];
   onAddEntry: (entry: Omit<TahfidzEntry, 'id'>) => void;
   onUpdateEntry?: (entry: TahfidzEntry) => void;
   currentRole: UserRole;
@@ -43,17 +51,31 @@ interface TahfidzModuleProps {
 export const TahfidzModule: React.FC<TahfidzModuleProps> = ({
   santri,
   tahfidzList,
+  nilaiList,
+  allSantriList,
+  allNilaiList,
+  allTahfidzList,
   onAddEntry,
   onUpdateEntry,
   currentRole,
   lang,
 }) => {
   const t = getTranslation(lang);
+  const resolvedNilai =
+    nilaiList ??
+    loadFromLocal<NilaiMataPelajaran[]>('nilaiList', INITIAL_NILAI_MAPEL).filter(
+      (item) => item.santriId === santri.id
+    );
+  const resolvedAllSantri = allSantriList && allSantriList.length > 0 ? allSantriList : [santri];
+  const resolvedAllNilai = allNilaiList ?? resolvedNilai;
+  const resolvedAllTahfidz = allTahfidzList ?? tahfidzList;
+
   const [activeSubTab, setActiveSubTab] = useState<'mutabaah' | 'ai-planner'>('mutabaah');
   const [filterType, setFilterType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isAudioModalOpen, setIsAudioModalOpen] = useState<boolean>(false);
+  const [isPdfExportModalOpen, setIsPdfExportModalOpen] = useState<boolean>(false);
   const [verifyingEntry, setVerifyingEntry] = useState<TahfidzEntry | null>(null);
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
   const activeAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -209,8 +231,18 @@ export const TahfidzModule: React.FC<TahfidzModuleProps> = ({
           </button>
 
           <button
+            type="button"
+            onClick={() => setIsPdfExportModalOpen(true)}
+            className="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-500/30 transition-colors flex items-center gap-1.5 cursor-pointer"
+          >
+            <FileText className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Ekspor Laporan PDF</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleExport}
-            className="px-3 py-2 rounded-xl text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-neutral-200 border border-neutral-800 transition-colors flex items-center gap-1.5"
+            className="px-3 py-2 rounded-xl text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-neutral-200 border border-neutral-800 transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
             <span>Ekspor CSV</span>
@@ -829,6 +861,32 @@ export const TahfidzModule: React.FC<TahfidzModuleProps> = ({
           onSaveVerification={handleSaveVerification}
         />
       )}
+
+      {/* Modal: Ekspor Laporan Mutabaah Tahfidz & Nilai (PDF / CSV) */}
+      <AcademicTahfidzCsvExportModal
+        isOpen={isPdfExportModalOpen}
+        onClose={() => setIsPdfExportModalOpen(false)}
+        santri={santri}
+        nilaiList={resolvedNilai}
+        tahfidzList={
+          filterType === 'all' && !searchQuery.trim()
+            ? tahfidzList
+            : filteredEntries.length > 0
+            ? filteredEntries
+            : tahfidzList
+        }
+        allSantriList={resolvedAllSantri}
+        allNilaiList={resolvedAllNilai}
+        allTahfidzList={resolvedAllTahfidz}
+        currentRole={currentRole}
+        initialFormat="pdf"
+        moduleContext="tahfidz"
+        filterLabel={
+          filterType === 'all' && !searchQuery.trim()
+            ? 'Semua Riwayat Setoran'
+            : `Filter Aktif (${filterType}${searchQuery.trim() ? `, "${searchQuery.trim()}"` : ''})`
+        }
+      />
     </div>
   );
 };

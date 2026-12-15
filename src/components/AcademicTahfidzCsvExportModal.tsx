@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
+  FileText,
   GraduationCap,
   Users,
   X,
@@ -20,6 +21,11 @@ import {
   computeAcademicTahfidzSummary,
 } from '../services/academicCsvExportService';
 import { exportToCsv } from '../services/storageService';
+import {
+  exportAkademikRekapToPdf,
+  exportAllSantriAkademikTahfidzToPdf,
+  exportMutabaahTahfidzToPdf,
+} from '../services/pdfExportService';
 
 interface AcademicTahfidzCsvExportModalProps {
   isOpen: boolean;
@@ -31,7 +37,19 @@ interface AcademicTahfidzCsvExportModalProps {
   allNilaiList: NilaiMataPelajaran[];
   allTahfidzList: TahfidzEntry[];
   currentRole: UserRole;
+  initialFormat?: 'csv' | 'pdf';
+  moduleContext?: 'akademik' | 'tahfidz';
+  filterLabel?: string;
 }
+
+const ROLE_LABELS: Record<UserRole, string> = {
+  admin: 'Pengasuh & Admin',
+  ustaz: 'Ustaz / Musyrif',
+  keuangan: 'Bendahara SPP',
+  medis: 'Medis Poskestren',
+  wali: 'Wali Santri',
+  santri: 'Santri',
+};
 
 export const AcademicTahfidzCsvExportModal: React.FC<AcademicTahfidzCsvExportModalProps> = ({
   isOpen,
@@ -43,14 +61,27 @@ export const AcademicTahfidzCsvExportModal: React.FC<AcademicTahfidzCsvExportMod
   allNilaiList,
   allTahfidzList,
   currentRole,
+  initialFormat = 'csv',
+  moduleContext = 'akademik',
+  filterLabel,
 }) => {
   const canExportAllSantri =
     (currentRole === 'admin' || currentRole === 'ustaz') && allSantriList.length > 0;
 
+  const [exportFormat, setExportFormat] = useState<'csv' | 'pdf'>(initialFormat);
   const [scope, setScope] = useState<'single' | 'all'>('single');
-  const [includeNilai, setIncludeNilai] = useState<boolean>(true);
+  const [includeNilai, setIncludeNilai] = useState<boolean>(moduleContext !== 'tahfidz');
   const [includeTahfidz, setIncludeTahfidz] = useState<boolean>(true);
   const [exportStatusMsg, setExportStatusMsg] = useState<string>('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setExportFormat(initialFormat);
+      setIncludeNilai(moduleContext !== 'tahfidz');
+      setIncludeTahfidz(true);
+      setExportStatusMsg('');
+    }
+  }, [isOpen, initialFormat, moduleContext]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -129,17 +160,68 @@ export const AcademicTahfidzCsvExportModal: React.FC<AcademicTahfidzCsvExportMod
   if (!isOpen) return null;
 
   const activeRows = effectiveScope === 'single' ? singleRows : allSantriRows;
+  const roleLabel = ROLE_LABELS[currentRole] || currentRole;
 
-  const handleDownloadCsv = () => {
+  const handleToggleNilai = (checked: boolean) => {
+    if (!checked && !includeTahfidz) return;
+    setIncludeNilai(checked);
+    setExportStatusMsg('');
+  };
+
+  const handleToggleTahfidz = (checked: boolean) => {
+    if (!checked && !includeNilai) return;
+    setIncludeTahfidz(checked);
+    setExportStatusMsg('');
+  };
+
+  const handleDownload = () => {
+    if (exportFormat === 'pdf') {
+      if (effectiveScope === 'all') {
+        const list = allSantriList.length > 0 ? allSantriList : [santri];
+        const filename = exportAllSantriAkademikTahfidzToPdf({
+          santriList: list,
+          allNilaiList,
+          allTahfidzList,
+          exportedByRole: roleLabel,
+        });
+        setExportStatusMsg(`Dokumen PDF rekapitulasi ${list.length} santri berhasil diunduh (${filename}).`);
+        return;
+      }
+
+      if (includeTahfidz && !includeNilai) {
+        const filename = exportMutabaahTahfidzToPdf({
+          santri,
+          tahfidzList,
+          filterLabel: filterLabel || 'Semua Riwayat Setoran Mutabaah',
+          exportedByRole: roleLabel,
+        });
+        setExportStatusMsg(`Laporan Mutabaah Tahfidz PDF berhasil diunduh (${filename}).`);
+        return;
+      }
+
+      const filename = exportAkademikRekapToPdf({
+        santri,
+        nilaiList,
+        tahfidzList,
+        includeNilai,
+        includeTahfidz,
+        exportedByRole: roleLabel,
+      });
+      setExportStatusMsg(`Dokumen PDF rekapitulasi akademik & tahfidz berhasil diunduh (${filename}).`);
+      return;
+    }
+
     if (effectiveScope === 'single') {
-      const filename = `rekap_nilai_tahfidz_${santri.nis}`;
+      const filename =
+        includeTahfidz && !includeNilai
+          ? `mutabaah_tahfidz_${santri.nis}`
+          : `rekap_nilai_tahfidz_${santri.nis}`;
       exportToCsv(filename, singleRows);
       setExportStatusMsg(
-        `Berhasil mengunduh ${singleRows.length} baris rekapitulasi nilai & tahfidz untuk ${santri.nama}.`
+        `Berhasil mengunduh ${singleRows.length} baris rekapitulasi ke CSV untuk ${santri.nama}.`
       );
     } else {
-      const filename = 'rekap_nilai_tahfidz_semua_santri';
-      exportToCsv(filename, allSantriRows);
+      exportToCsv('rekap_nilai_tahfidz_semua_santri', allSantriRows);
       setExportStatusMsg(
         `Berhasil mengunduh rekapitulasi ${allSantriRows.length} santri (nilai akademik & capaian tahfidz) ke CSV.`
       );
@@ -161,20 +243,64 @@ export const AcademicTahfidzCsvExportModal: React.FC<AcademicTahfidzCsvExportMod
               id="export-academic-tahfidz-title"
               className="text-base font-bold text-white flex items-center gap-2"
             >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-              <span>Ekspor Rekapitulasi Nilai &amp; Capaian Tahfidz (CSV)</span>
+              {exportFormat === 'pdf' ? (
+                <FileText className="w-4 h-4 text-emerald-400" />
+              ) : (
+                <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+              )}
+              <span>
+                {moduleContext === 'tahfidz'
+                  ? 'Ekspor Laporan Mutabaah Tahfidz & Nilai'
+                  : 'Ekspor Rekapitulasi Nilai & Capaian Tahfidz'}
+              </span>
             </h3>
             <p className="text-xs text-neutral-400">
-              Gabungkan rekapitulasi nilai akademik mata pelajaran dan progres setoran tahfidz Al-Qur&apos;an dalam satu berkas CSV siap olah untuk Excel &amp; Google Sheets.
+              {exportFormat === 'pdf'
+                ? "Cetak dokumen resmi A4 ber-kop Pondok Pesantren SantriCity lengkap dengan tabel nilai, riwayat setoran Al-Qur'an, dan kolom pengesahan."
+                : "Gabungkan rekapitulasi nilai akademik mata pelajaran dan progres setoran tahfidz Al-Qur'an dalam berkas CSV siap olah untuk Excel & Google Sheets."}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup modal ekspor CSV"
+            aria-label="Tutup modal ekspor"
             className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Format Selector */}
+        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-neutral-950 border border-neutral-800 text-xs">
+          <button
+            type="button"
+            onClick={() => {
+              setExportFormat('pdf');
+              setExportStatusMsg('');
+            }}
+            className={`py-2 px-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer ${
+              exportFormat === 'pdf'
+                ? 'bg-emerald-500 text-neutral-950'
+                : 'text-neutral-400 hover:text-white'
+            }`}
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>Dokumen Resmi PDF (.PDF)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setExportFormat('csv');
+              setExportStatusMsg('');
+            }}
+            className={`py-2 px-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer ${
+              exportFormat === 'csv'
+                ? 'bg-emerald-500 text-neutral-950'
+                : 'text-neutral-400 hover:text-white'
+            }`}
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>Spreadsheet Data (.CSV)</span>
           </button>
         </div>
 
@@ -201,7 +327,7 @@ export const AcademicTahfidzCsvExportModal: React.FC<AcademicTahfidzCsvExportMod
                   Santri Aktif: {santri.nama}
                 </div>
                 <p className="text-[11px] text-neutral-400 mt-0.5">
-                  Rincian nilai per mapel, ringkasan IPK, capaian juz, dan riwayat setoran tahfidz ({singleRows.length} baris).
+                  Rincian nilai mapel, ringkasan IPK, capaian juz, dan mutabaah setoran tahfidz.
                 </p>
               </div>
             </button>
@@ -226,7 +352,7 @@ export const AcademicTahfidzCsvExportModal: React.FC<AcademicTahfidzCsvExportMod
                   Semua Santri ({allSantriCohortStats.totalSantri} Santri)
                 </div>
                 <p className="text-[11px] text-neutral-400 mt-0.5">
-                  Rekapitulasi lintas santri: rerata nilai, mapel unggulan, capaian juz, Ziyadah, Murajaah, &amp; tajwid.
+                  Rekapitulasi lintas santri: rerata IPK, ketuntasan KKM, capaian juz, Ziyadah, Murajaah, &amp; tajwid.
                 </p>
               </div>
             </button>
@@ -298,24 +424,24 @@ export const AcademicTahfidzCsvExportModal: React.FC<AcademicTahfidzCsvExportMod
         {/* Section Checkboxes for Single Santri */}
         {effectiveScope === 'single' && (
           <div className="flex flex-wrap items-center gap-4 p-3 rounded-xl bg-neutral-950/60 border border-neutral-800 text-xs">
-            <span className="text-neutral-400 font-medium">Komponen CSV:</span>
+            <span className="text-neutral-400 font-medium">Bagian Dokumen:</span>
             <label className="inline-flex items-center gap-2 text-neutral-200 cursor-pointer">
               <input
                 type="checkbox"
                 checked={includeNilai}
-                onChange={(e) => setIncludeNilai(e.target.checked)}
+                onChange={(e) => handleToggleNilai(e.target.checked)}
                 className="rounded border-neutral-700 bg-neutral-900 text-emerald-500 focus:ring-emerald-500"
               />
-              <span>Rincian Nilai Mapel ({nilaiList.length})</span>
+              <span>Rekapitulasi Nilai Mapel ({nilaiList.length})</span>
             </label>
             <label className="inline-flex items-center gap-2 text-neutral-200 cursor-pointer">
               <input
                 type="checkbox"
                 checked={includeTahfidz}
-                onChange={(e) => setIncludeTahfidz(e.target.checked)}
+                onChange={(e) => handleToggleTahfidz(e.target.checked)}
                 className="rounded border-neutral-700 bg-neutral-900 text-emerald-500 focus:ring-emerald-500"
               />
-              <span>Riwayat &amp; Capaian Tahfidz ({tahfidzList.length})</span>
+              <span>Laporan Mutabaah Tahfidz ({tahfidzList.length})</span>
             </label>
           </div>
         )}
@@ -324,9 +450,15 @@ export const AcademicTahfidzCsvExportModal: React.FC<AcademicTahfidzCsvExportMod
         <div className="rounded-xl border border-neutral-800 bg-neutral-950/60 overflow-hidden">
           <div className="px-4 py-2.5 bg-neutral-950 border-b border-neutral-800 flex items-center justify-between text-[11px]">
             <span className="font-semibold text-neutral-300">
-              Pratinjau Struktur Data ({activeRows.length} baris siap ekspor)
+              Pratinjau Isi Laporan ({activeRows.length} baris data)
             </span>
-            <span className="text-neutral-500 font-mono">UTF-8 CSV</span>
+            <span className="text-neutral-500 font-mono">
+              {exportFormat === 'pdf'
+                ? effectiveScope === 'all'
+                  ? 'A4 Landscape PDF'
+                  : 'A4 Portrait PDF · Kop Resmi'
+                : 'UTF-8 CSV'}
+            </span>
           </div>
 
           <div className="overflow-x-auto max-h-56 overflow-y-auto">
@@ -421,12 +553,16 @@ export const AcademicTahfidzCsvExportModal: React.FC<AcademicTahfidzCsvExportMod
           </button>
           <button
             type="button"
-            onClick={handleDownloadCsv}
+            onClick={handleDownload}
             disabled={activeRows.length === 0}
             className="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-neutral-950 shadow-md shadow-emerald-950/40 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Unduh Rekap Nilai &amp; Tahfidz (.CSV)</span>
+            <span>
+              {exportFormat === 'pdf'
+                ? 'Unduh Dokumen Resmi (.PDF)'
+                : 'Unduh Rekap Nilai & Tahfidz (.CSV)'}
+            </span>
           </button>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { computeAcademicTahfidzSummary } from './academicCsvExportService';
 
 export interface PdfExportTableConfig {
   filename: string;
@@ -645,4 +646,779 @@ export function exportKaffahReportToPdf(data: KaffahPdfReportData): string {
   doc.save(filename);
   return filename;
 }
+
+export interface MutabaahTahfidzPdfOptions {
+  santri: SantriProfile;
+  tahfidzList: TahfidzEntry[];
+  filterLabel?: string;
+  exportedByRole?: string;
+}
+
+export function exportMutabaahTahfidzToPdf(options: MutabaahTahfidzPdfOptions): string {
+  const { santri, tahfidzList, filterLabel = 'Semua Riwayat Setoran', exportedByRole = 'Admin / Ustaz' } = options;
+  const summary = computeAcademicTahfidzSummary(santri, [], tahfidzList);
+
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const marginX = 14;
+  const contentWidth = pageWidth - marginX * 2;
+  let y = 14;
+
+  // Top Emerald Bar & Letterhead
+  doc.setFillColor(16, 185, 129);
+  doc.rect(0, 0, pageWidth, 4, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(5, 150, 105);
+  doc.text('BISMILLAHIRRAHMANIRRAHIM', pageWidth / 2, y, { align: 'center' });
+  y += 5.5;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(17, 24, 39);
+  doc.text('PONDOK PESANTREN SANTRICITY MASYARAKAT', pageWidth / 2, y, { align: 'center' });
+  y += 5;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10.5);
+  doc.setTextColor(6, 78, 59);
+  doc.text("LAPORAN MUTABAAH TAHFIDZ AL-QUR'AN SANTRI", pageWidth / 2, y, { align: 'center' });
+  y += 4;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(75, 85, 99);
+  doc.text(
+    sanitizePdfText(`Cakupan: ${filterLabel} | Otoritas Ekspor: ${exportedByRole}`),
+    pageWidth / 2,
+    y,
+    { align: 'center' }
+  );
+  y += 3;
+
+  doc.setDrawColor(17, 24, 39);
+  doc.setLineWidth(0.5);
+  doc.line(marginX, y, pageWidth - marginX, y);
+  y += 5;
+
+  // Santri Identity Box
+  doc.setFillColor(249, 250, 251);
+  doc.setDrawColor(209, 213, 219);
+  doc.setLineWidth(0.25);
+  doc.roundedRect(marginX, y, contentWidth, 21, 1.5, 1.5, 'FD');
+
+  const leftColX = marginX + 3.5;
+  const rightColX = marginX + contentWidth / 2 + 2;
+  let idY = y + 5.2;
+
+  const drawIdRow = (x: number, label: string, val: string, bold = false) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(107, 114, 128);
+    doc.text(label, x, idY);
+    doc.setFont('helvetica', bold ? 'bold' : 'normal');
+    doc.setTextColor(17, 24, 39);
+    doc.text(`: ${sanitizePdfText(val)}`, x + 28, idY);
+  };
+
+  drawIdRow(leftColX, 'Nama Santri', santri.nama, true);
+  drawIdRow(rightColX, 'Kamar / Asrama', `${santri.kamar} (${santri.asrama})`);
+  idY += 5.2;
+  drawIdRow(leftColX, 'Nomor Induk (NIS)', santri.nis);
+  drawIdRow(rightColX, 'Wali Santri', `${santri.waliNama} (${santri.waliHubungan})`);
+  idY += 5.2;
+  drawIdRow(leftColX, 'Kelas / Jenjang', santri.kelas);
+  drawIdRow(rightColX, 'Status Santri', santri.status, true);
+
+  y += 25.5;
+
+  // Tahfidz KPI Summary Strip
+  doc.setFillColor(236, 253, 245);
+  doc.setDrawColor(167, 243, 208);
+  doc.roundedRect(marginX, y, contentWidth, 14, 1.5, 1.5, 'FD');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(6, 78, 59);
+  doc.text(
+    `Capaian Hafalan: ${summary.capaianJuz} / ${summary.targetJuz} Juz (${summary.tahfidzPercent}%)`,
+    marginX + 3.5,
+    y + 5.5
+  );
+  doc.text(
+    `Rata-Rata Tajwid: ${summary.avgTajwid !== null ? `${summary.avgTajwid}/100` : '-'}`,
+    pageWidth - marginX - 3.5,
+    y + 5.5,
+    { align: 'right' }
+  );
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.8);
+  doc.setTextColor(31, 41, 55);
+  doc.text(
+    sanitizePdfText(
+      `Total Setoran: ${summary.totalSetoran}x (Ziyadah: ${summary.ziyadahCount} | Murajaah: ${summary.murajaahCount} | Tasmi': ${summary.tasmiCount}) | Setoran Terakhir: ${summary.latestSurahLabel}`
+    ),
+    marginX + 3.5,
+    y + 10.8
+  );
+
+  y += 18.5;
+
+  // Table of Mutabaah Entries
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(6, 78, 59);
+  doc.text("RIWAYAT SETORAN & EVALUASI MUTABAAH AL-QUR'AN", marginX, y);
+  y += 3;
+
+  const rows = tahfidzList.map((entry, idx) => [
+    String(idx + 1),
+    sanitizePdfText(`${entry.tanggal}\n(${entry.waktu})`),
+    sanitizePdfText(entry.tipe),
+    sanitizePdfText(`Q.S. ${entry.surah}\nAyat ${entry.ayatMulai}-${entry.ayatSelesai}`),
+    `Juz ${entry.juz}`,
+    sanitizePdfText(entry.kelancaran),
+    entry.tajwid > 0 ? String(entry.tajwid) : '-',
+    sanitizePdfText(entry.statusVerifikasi || 'Tercatat'),
+    sanitizePdfText(`${entry.musyrifNama}\n"${entry.catatanMusyrif}"`),
+  ]);
+
+  autoTable(doc, {
+    startY: y,
+    head: [['No', 'Tanggal', 'Tipe', 'Surah & Ayat', 'Juz', 'Kelancaran', 'Tajwid', 'Verifikasi', 'Musyrif & Catatan']],
+    body:
+      rows.length > 0
+        ? rows
+        : [['-', '-', '-', 'Belum ada setoran mutabaah tahfidz tercatat', '-', '-', '-', '-', '-']],
+    theme: 'grid',
+    styles: {
+      fontSize: 7.2,
+      cellPadding: 2,
+      textColor: [31, 41, 55],
+      lineColor: [209, 213, 219],
+      lineWidth: 0.2,
+      valign: 'top',
+    },
+    headStyles: {
+      fillColor: [6, 78, 59],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 7.5,
+    },
+    alternateRowStyles: {
+      fillColor: [248, 250, 252],
+    },
+    columnStyles: {
+      0: { halign: 'center', cellWidth: 8 },
+      4: { halign: 'center', cellWidth: 13 },
+      6: { halign: 'right', cellWidth: 12, fontStyle: 'bold' },
+      8: { cellWidth: 44 },
+    },
+    margin: { left: marginX, right: marginX, bottom: 20 },
+  });
+
+  let finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
+  if (finalY + 30 > pageHeight - 16) {
+    doc.addPage();
+    doc.setFillColor(16, 185, 129);
+    doc.rect(0, 0, pageWidth, 2.5, 'F');
+    finalY = 20;
+  }
+
+  // Signature Block
+  doc.setDrawColor(209, 213, 219);
+  doc.line(marginX, finalY, pageWidth - marginX, finalY);
+  finalY += 6;
+
+  const sigW = contentWidth / 3;
+  const sigLabels = ['Wali Santri', 'Musyrif Pembina Tahfidz', 'Pengasuh Pondok Pesantren'];
+  const sigNames = [
+    sanitizePdfText(santri.waliNama),
+    sanitizePdfText(tahfidzList[0]?.musyrifNama || 'Ust. Ahmad Fauzan, Al-Hafidz'),
+    'K.H. Ahmad Nawawi, M.A.',
+  ];
+
+  sigLabels.forEach((lbl, idx) => {
+    const centerX = marginX + sigW * idx + sigW / 2;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(75, 85, 99);
+    doc.text(lbl, centerX, finalY, { align: 'center' });
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.2);
+    doc.setTextColor(17, 24, 39);
+    doc.text(sigNames[idx], centerX, finalY + 17, { align: 'center' });
+    doc.line(centerX - 24, finalY + 18.2, centerX + 24, finalY + 18.2);
+  });
+
+  const nowStr = new Date().toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const totalPages = doc.getNumberOfPages();
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(107, 114, 128);
+    doc.text(
+      `Laporan Mutabaah Tahfidz SantriCity · ${sanitizePdfText(santri.nama)} (${santri.nis}) · ${nowStr} WIB`,
+      marginX,
+      pageHeight - 8
+    );
+    doc.text(`Halaman ${p} dari ${totalPages}`, pageWidth - marginX, pageHeight - 8, {
+      align: 'right',
+    });
+  }
+
+  const safeFileSlug = sanitizePdfText(santri.nama, 'Santri')
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  const dateSlug = new Date().toISOString().slice(0, 10);
+  const filename = `Laporan_Mutabaah_Tahfidz_${safeFileSlug}_${santri.nis}_${dateSlug}.pdf`;
+  doc.save(filename);
+  return filename;
+}
+
+export interface AkademikRekapPdfOptions {
+  santri: SantriProfile;
+  nilaiList: NilaiMataPelajaran[];
+  tahfidzList: TahfidzEntry[];
+  includeNilai?: boolean;
+  includeTahfidz?: boolean;
+  exportedByRole?: string;
+}
+
+export function exportAkademikRekapToPdf(options: AkademikRekapPdfOptions): string {
+  const {
+    santri,
+    nilaiList,
+    tahfidzList,
+    includeNilai = true,
+    includeTahfidz = true,
+    exportedByRole = 'Admin / Ustaz',
+  } = options;
+
+  const summary = computeAcademicTahfidzSummary(santri, nilaiList, tahfidzList);
+
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const marginX = 14;
+  const contentWidth = pageWidth - marginX * 2;
+  const bottomLimit = pageHeight - 18;
+  let y = 14;
+
+  const ensureSpace = (neededMm: number) => {
+    if (y + neededMm > bottomLimit) {
+      doc.addPage();
+      doc.setFillColor(16, 185, 129);
+      doc.rect(0, 0, pageWidth, 2.5, 'F');
+      y = 14;
+    }
+  };
+
+  // Top Header
+  doc.setFillColor(16, 185, 129);
+  doc.rect(0, 0, pageWidth, 4, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(5, 150, 105);
+  doc.text('BISMILLAHIRRAHMANIRRAHIM', pageWidth / 2, y, { align: 'center' });
+  y += 5.5;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(17, 24, 39);
+  doc.text('PONDOK PESANTREN SANTRICITY MASYARAKAT', pageWidth / 2, y, { align: 'center' });
+  y += 5;
+
+  const reportTitle =
+    includeNilai && includeTahfidz
+      ? 'REKAPITULASI NILAI AKADEMIK & CAPAIAN TAHFIDZ SANTRI'
+      : includeNilai
+      ? 'REKAPITULASI TRANSKRIP NILAI AKADEMIK SANTRI'
+      : "LAPORAN CAPAIAN & MUTABAAH TAHFIDZ AL-QUR'AN";
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(6, 78, 59);
+  doc.text(reportTitle, pageWidth / 2, y, { align: 'center' });
+  y += 4;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(75, 85, 99);
+  doc.text(
+    sanitizePdfText(`Kurikulum Terpadu Dirasah Islamiyah & Sains | Otoritas: ${exportedByRole}`),
+    pageWidth / 2,
+    y,
+    { align: 'center' }
+  );
+  y += 3;
+
+  doc.setDrawColor(17, 24, 39);
+  doc.setLineWidth(0.5);
+  doc.line(marginX, y, pageWidth - marginX, y);
+  y += 5;
+
+  // Identity Card
+  doc.setFillColor(249, 250, 251);
+  doc.setDrawColor(209, 213, 219);
+  doc.setLineWidth(0.25);
+  doc.roundedRect(marginX, y, contentWidth, 21, 1.5, 1.5, 'FD');
+
+  const leftColX = marginX + 3.5;
+  const rightColX = marginX + contentWidth / 2 + 2;
+  let idY = y + 5.2;
+
+  const drawIdRow = (x: number, label: string, val: string, bold = false) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(107, 114, 128);
+    doc.text(label, x, idY);
+    doc.setFont('helvetica', bold ? 'bold' : 'normal');
+    doc.setTextColor(17, 24, 39);
+    doc.text(`: ${sanitizePdfText(val)}`, x + 28, idY);
+  };
+
+  drawIdRow(leftColX, 'Nama Santri', santri.nama, true);
+  drawIdRow(rightColX, 'Kamar / Asrama', `${santri.kamar} (${santri.asrama})`);
+  idY += 5.2;
+  drawIdRow(leftColX, 'Nomor Induk (NIS)', santri.nis);
+  drawIdRow(rightColX, 'Wali Santri', `${santri.waliNama} (${santri.waliHubungan})`);
+  idY += 5.2;
+  drawIdRow(leftColX, 'Kelas / Jenjang', santri.kelas);
+  drawIdRow(rightColX, 'Poin Disiplin', `${santri.poinDisiplin} / 100`, true);
+
+  y += 25.5;
+
+  // KPI Overview Box
+  doc.setFillColor(236, 253, 245);
+  doc.setDrawColor(167, 243, 208);
+  doc.roundedRect(marginX, y, contentWidth, 14, 1.5, 1.5, 'FD');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.2);
+  doc.setTextColor(6, 78, 59);
+  doc.text(
+    `Rerata IPK: ${summary.avgNilaiFormatted} (Predikat ${summary.predikatUmum}) · Tuntas KKM: ${summary.kkmPercentage}% (${summary.totalMapel} Mapel)`,
+    marginX + 3.5,
+    y + 5.5
+  );
+  doc.text(
+    `Tahfidz: ${summary.capaianJuz}/${summary.targetJuz} Juz (${summary.tahfidzPercent}%)`,
+    pageWidth - marginX - 3.5,
+    y + 5.5,
+    { align: 'right' }
+  );
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.6);
+  doc.setTextColor(31, 41, 55);
+  doc.text(
+    sanitizePdfText(
+      `Mapel Unggulan: ${summary.highestSubject} | Setoran: ${summary.totalSetoran}x · Rerata Tajwid: ${summary.avgTajwid ?? '-'}`
+    ),
+    marginX + 3.5,
+    y + 10.8
+  );
+  y += 18.5;
+
+  // Section I: Transkrip Nilai Akademik
+  if (includeNilai) {
+    ensureSpace(18);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(6, 78, 59);
+    doc.text('I. REKAPITULASI NILAI MATA PELAJARAN (AKADEMIK & KITAB)', marginX, y);
+    y += 3;
+
+    const nilaiBody = nilaiList.map((n) => [
+      sanitizePdfText(n.kode),
+      sanitizePdfText(n.mapel),
+      sanitizePdfText(n.kategori),
+      sanitizePdfText(n.guru),
+      String(n.harian),
+      String(n.tugas),
+      String(n.uts),
+      String(n.uas),
+      String(n.akhir),
+      sanitizePdfText(n.predikat),
+      n.akhir >= 75 ? 'Tuntas' : 'Remedial',
+    ]);
+
+    autoTable(doc, {
+      startY: y,
+      head: [['Kode', 'Mata Pelajaran', 'Kategori', 'Guru Pengampu', 'Har', 'Tgs', 'UTS', 'UAS', 'Akhir', 'Pred', 'Ket']],
+      body:
+        nilaiBody.length > 0
+          ? [
+              ...nilaiBody,
+              [
+                '-',
+                'Rata-Rata Kumulatif (IPK)',
+                '-',
+                `${summary.totalMapel} Mata Pelajaran`,
+                '-',
+                '-',
+                '-',
+                '-',
+                summary.avgNilaiFormatted,
+                summary.predikatUmum,
+                `${summary.kkmPercentage}% KKM`,
+              ],
+            ]
+          : [['-', 'Belum ada nilai mata pelajaran tercatat', '-', '-', '-', '-', '-', '-', '-', '-', '-']],
+      theme: 'grid',
+      styles: {
+        fontSize: 7.1,
+        cellPadding: 1.8,
+        textColor: [31, 41, 55],
+        lineColor: [209, 213, 219],
+        lineWidth: 0.2,
+        valign: 'middle',
+      },
+      headStyles: {
+        fillColor: [6, 78, 59],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 7.2,
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252],
+      },
+      columnStyles: {
+        0: { cellWidth: 13 },
+        4: { halign: 'right', cellWidth: 9 },
+        5: { halign: 'right', cellWidth: 9 },
+        6: { halign: 'right', cellWidth: 9 },
+        7: { halign: 'right', cellWidth: 9 },
+        8: { halign: 'right', cellWidth: 11, fontStyle: 'bold' },
+        9: { halign: 'center', cellWidth: 10, fontStyle: 'bold' },
+        10: { halign: 'center', cellWidth: 15 },
+      },
+      didParseCell: (hookData) => {
+        if (nilaiBody.length > 0 && hookData.section === 'body' && hookData.row.index === nilaiBody.length) {
+          hookData.cell.styles.fillColor = [236, 253, 245];
+          hookData.cell.styles.fontStyle = 'bold';
+        }
+      },
+      margin: { left: marginX, right: marginX },
+    });
+
+    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 7;
+  }
+
+  // Section II: Capaian & Riwayat Mutabaah Tahfidz
+  if (includeTahfidz) {
+    ensureSpace(22);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(6, 78, 59);
+    doc.text(
+      includeNilai
+        ? "II. CAPAIAN & RIWAYAT MUTABAAH TAHFIDZ AL-QUR'AN"
+        : "I. CAPAIAN & RIWAYAT MUTABAAH TAHFIDZ AL-QUR'AN",
+      marginX,
+      y
+    );
+    y += 3;
+
+    const tahfidzBody = tahfidzList.map((t) => [
+      sanitizePdfText(`${t.tanggal}\n(${t.waktu})`),
+      sanitizePdfText(t.tipe),
+      sanitizePdfText(`Q.S. ${t.surah} (${t.ayatMulai}-${t.ayatSelesai})`),
+      `Juz ${t.juz}`,
+      sanitizePdfText(t.kelancaran),
+      t.tajwid > 0 ? String(t.tajwid) : '-',
+      sanitizePdfText(t.statusVerifikasi || 'Tercatat'),
+      sanitizePdfText(t.musyrifNama),
+    ]);
+
+    autoTable(doc, {
+      startY: y,
+      head: [['Tanggal & Waktu', 'Tipe', 'Surah & Ayat', 'Juz', 'Kelancaran', 'Tajwid', 'Status', 'Musyrif']],
+      body:
+        tahfidzBody.length > 0
+          ? tahfidzBody
+          : [['-', '-', 'Belum ada riwayat setoran tahfidz tercatat', '-', '-', '-', '-', '-']],
+      theme: 'grid',
+      styles: {
+        fontSize: 7.2,
+        cellPadding: 1.9,
+        textColor: [31, 41, 55],
+        lineColor: [209, 213, 219],
+        lineWidth: 0.2,
+        valign: 'middle',
+      },
+      headStyles: {
+        fillColor: [6, 78, 59],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 7.3,
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252],
+      },
+      columnStyles: {
+        3: { halign: 'center', cellWidth: 13 },
+        5: { halign: 'right', cellWidth: 12, fontStyle: 'bold' },
+      },
+      margin: { left: marginX, right: marginX },
+    });
+
+    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
+  }
+
+  // Signature Block
+  ensureSpace(32);
+  doc.setDrawColor(209, 213, 219);
+  doc.line(marginX, y, pageWidth - marginX, y);
+  y += 6;
+
+  const sigW = contentWidth / 3;
+  const sigLabels = ['Wali Santri', 'Wali Kelas / Musyrif', 'Kepala Madrasah / Pengasuh'];
+  const sigNames = [
+    sanitizePdfText(santri.waliNama),
+    sanitizePdfText(tahfidzList[0]?.musyrifNama || 'Ust. Ahmad Fauzan, Al-Hafidz'),
+    'K.H. Ahmad Nawawi, M.A.',
+  ];
+
+  sigLabels.forEach((lbl, idx) => {
+    const centerX = marginX + sigW * idx + sigW / 2;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(75, 85, 99);
+    doc.text(lbl, centerX, y, { align: 'center' });
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.2);
+    doc.setTextColor(17, 24, 39);
+    doc.text(sigNames[idx], centerX, y + 17, { align: 'center' });
+    doc.line(centerX - 24, y + 18.2, centerX + 24, y + 18.2);
+  });
+
+  const nowStr = new Date().toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const totalPages = doc.getNumberOfPages();
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(107, 114, 128);
+    doc.text(
+      `Rekap Resmi Akademik & Tahfidz SantriCity · ${sanitizePdfText(santri.nama)} (${santri.nis}) · ${nowStr} WIB`,
+      marginX,
+      pageHeight - 8
+    );
+    doc.text(`Halaman ${p} dari ${totalPages}`, pageWidth - marginX, pageHeight - 8, {
+      align: 'right',
+    });
+  }
+
+  const safeFileSlug = sanitizePdfText(santri.nama, 'Santri')
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  const dateSlug = new Date().toISOString().slice(0, 10);
+  const filename = `Rekap_Nilai_Tahfidz_${safeFileSlug}_${santri.nis}_${dateSlug}.pdf`;
+  doc.save(filename);
+  return filename;
+}
+
+export interface AllSantriAkademikTahfidzPdfOptions {
+  santriList: SantriProfile[];
+  allNilaiList: NilaiMataPelajaran[];
+  allTahfidzList: TahfidzEntry[];
+  exportedByRole?: string;
+}
+
+export function exportAllSantriAkademikTahfidzToPdf(
+  options: AllSantriAkademikTahfidzPdfOptions
+): string {
+  const {
+    santriList,
+    allNilaiList,
+    allTahfidzList,
+    exportedByRole = 'Admin / Ustaz',
+  } = options;
+
+  const summaries = santriList.map((s) => {
+    const sNilai = allNilaiList.filter((n) => n.santriId === s.id);
+    const sTahfidz = allTahfidzList.filter((t) => t.santriId === s.id);
+    return {
+      santri: s,
+      summary: computeAcademicTahfidzSummary(s, sNilai, sTahfidz),
+    };
+  });
+
+  const activeAcademic = summaries.filter((item) => item.summary.totalMapel > 0);
+  const cohortAvgNilai = activeAcademic.length
+    ? (
+        activeAcademic.reduce((acc, item) => acc + item.summary.avgNilai, 0) /
+        activeAcademic.length
+      ).toFixed(1)
+    : '0.0';
+  const cohortAvgJuz = summaries.length
+    ? (
+        summaries.reduce((acc, item) => acc + item.summary.capaianJuz, 0) /
+        summaries.length
+      ).toFixed(1)
+    : '0.0';
+
+  const doc = new jsPDF({
+    orientation: 'landscape',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const nowStr = new Date().toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  doc.setFillColor(16, 185, 129);
+  doc.rect(0, 0, pageWidth, 4, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(17, 24, 39);
+  doc.text('PONDOK PESANTREN SANTRICITY MASYARAKAT', 14, 14);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(75, 85, 99);
+  doc.text('Rekapitulasi Lintas Santri · Capaian Nilai Akademik & Mutabaah Tahfidz Al-Qur\'an', 14, 19.5);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11.5);
+  doc.setTextColor(5, 150, 105);
+  doc.text('REKAPITULASI NILAI & TAHFIDZ SELURUH SANTRI', 14, 27);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(75, 85, 99);
+  doc.text(`Dicetak: ${nowStr} WIB`, pageWidth - 14, 14, { align: 'right' });
+  doc.text(`Otoritas: ${sanitizePdfText(exportedByRole)}`, pageWidth - 14, 19.5, { align: 'right' });
+  doc.text(`Total Santri: ${summaries.length}`, pageWidth - 14, 25, { align: 'right' });
+
+  doc.setDrawColor(209, 213, 219);
+  doc.setFillColor(236, 253, 245);
+  doc.roundedRect(14, 30.5, pageWidth - 28, 11, 1.5, 1.5, 'FD');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.2);
+  doc.setTextColor(6, 78, 59);
+  doc.text(
+    `Ringkasan Angkatan: ${summaries.length} Santri | Rerata IPK Akademik: ${cohortAvgNilai} | Rerata Capaian Hafalan: ${cohortAvgJuz} Juz`,
+    17,
+    37.5
+  );
+
+  autoTable(doc, {
+    startY: 45,
+    head: [
+      [
+        'NIS',
+        'Nama Santri',
+        'Kelas & Asrama',
+        'Mapel',
+        'IPK',
+        'Predikat',
+        'Tuntas KKM',
+        'Capaian Juz',
+        'Target',
+        'Setoran (Z/M/T)',
+        'Tajwid',
+        'Disiplin',
+      ],
+    ],
+    body: summaries.map(({ santri, summary }) => [
+      santri.nis,
+      sanitizePdfText(santri.nama),
+      sanitizePdfText(`${santri.kelas}\n${santri.asrama}`),
+      String(summary.totalMapel),
+      summary.totalMapel > 0 ? summary.avgNilaiFormatted : '-',
+      summary.predikatUmum,
+      summary.totalMapel > 0 ? `${summary.kkmPercentage}%` : '-',
+      `${summary.capaianJuz}/${summary.targetJuz}`,
+      `${summary.tahfidzPercent}%`,
+      `${summary.totalSetoran}x (${summary.ziyadahCount}/${summary.murajaahCount}/${summary.tasmiCount})`,
+      summary.avgTajwid !== null ? String(summary.avgTajwid) : '-',
+      `${santri.poinDisiplin}/100`,
+    ]),
+    theme: 'grid',
+    styles: {
+      fontSize: 7.5,
+      cellPadding: 2.2,
+      textColor: [31, 41, 55],
+      lineColor: [229, 231, 235],
+      lineWidth: 0.2,
+      valign: 'middle',
+    },
+    headStyles: {
+      fillColor: [6, 78, 59],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 7.5,
+    },
+    alternateRowStyles: {
+      fillColor: [248, 250, 252],
+    },
+    columnStyles: {
+      3: { halign: 'center' },
+      4: { halign: 'right', fontStyle: 'bold' },
+      5: { halign: 'center', fontStyle: 'bold' },
+      6: { halign: 'right' },
+      7: { halign: 'right', fontStyle: 'bold' },
+      8: { halign: 'right' },
+      10: { halign: 'right' },
+      11: { halign: 'right' },
+    },
+    margin: { left: 14, right: 14, bottom: 16 },
+    didDrawPage: (data) => {
+      const pageCount = doc.getNumberOfPages();
+      doc.setFontSize(8);
+      doc.setTextColor(107, 114, 128);
+      doc.text('Dokumen Resmi Rekap Akademik & Tahfidz SantriCity', 14, pageHeight - 8);
+      doc.text(`Halaman ${data.pageNumber} dari ${pageCount}`, pageWidth - 14, pageHeight - 8, {
+        align: 'right',
+      });
+    },
+  });
+
+  const dateSlug = new Date().toISOString().slice(0, 10);
+  const filename = `Rekap_Nilai_Tahfidz_Semua_Santri_${dateSlug}.pdf`;
+  doc.save(filename);
+  return filename;
+}
+
 

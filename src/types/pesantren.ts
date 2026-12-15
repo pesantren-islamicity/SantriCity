@@ -1163,3 +1163,42 @@ export interface SdgYearlyTrendPoint {
   tataKelola: number;
   indeksKaffahSdg: number;
 }
+
+export type MonthlyJuzPlanStatus =
+  | 'Direncanakan'
+  | 'Sedang Berjalan'
+  | 'Tercapai'
+  | 'Tertunda';
+
+export interface MonthlyJuzTargetPlan {
+  id: string;
+  santriId: string;
+  bulan: string;
+  bulanLabel: string;
+  targetJuzBulanIni: number;
+  targetKumulatifJuz: number;
+  realisasiJuzBulanIni: number;
+  realisasiKumulatifJuz: number;
+  targetHalaman: number;
+  surahFokus: string;
+  targetMurajaahJuz: number;
+  status: MonthlyJuzPlanStatus;
+  catatanStrategi: string;
+}
+
+export type SubjectGradeTargetPredikat = 'A' | 'B+' | 'B';
+
+export interface SubjectGradeTarget {
+  id: string;
+  santriId: string;
+  kodeMapel: string;
+  mapel: string;
+  kategori: 'Agama' | 'Umum' | 'Bahasa';
+  nilaiSaatIni: number;
+  targetNilai: number;
+  predikatTarget: SubjectGradeTargetPredikat;
+  tenggatSemester: string;
+  strategiBelajar: string;
+  diperbaruiPada: string;
+}
+
